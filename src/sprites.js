@@ -186,6 +186,16 @@ window.FB = window.FB || {};
       ctx.globalAlpha=1;
       glowOrb(ctx, e.x, e.y, r*2.1, c, .14);
     }
+    // attack telegraph arc for melee foes
+    if (e.state==='wind' && (e.type==='ronin')){
+      ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(dir);
+      ctx.globalAlpha = .18 + .12*Math.abs(Math.sin(t*16));
+      ctx.fillStyle = '#ff5a5a';
+      ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,e.r*2.6*1.0,-0.85,0.85); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = .55; ctx.strokeStyle='#ffd0d6'; ctx.lineWidth=1.2;
+      ctx.beginPath(); ctx.arc(0,0,e.r*2.6,-0.85,0.85); ctx.stroke();
+      ctx.restore(); ctx.globalAlpha=1;
+    }
     if (art && art.complete && art.naturalWidth){
       const h = r*3.15, w = h*art.naturalWidth/art.naturalHeight;
       const flip = Math.cos(dir) < -0.12 ? -1 : 1;

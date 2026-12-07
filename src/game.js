@@ -890,7 +890,7 @@ window.FB = window.FB || {};
           else {
             e.x += Math.cos(ang)*e.spd*dt; e.y += Math.sin(ang)*e.spd*dt;
             e.atk-=dt;
-            if (e.atk<=0 && dist<120*G.K){ e.state='wind'; e.st=0.72; }
+            if (e.atk<=0 && dist<120*G.K){ e.state='wind'; e.st=0.72; G.addRing(e.x,e.y,10,86*G.K,'rgba(255,77,99,.42)',0.72); }
           }
           break; }
         case 'turret': {

@@ -862,6 +862,16 @@ window.FB = window.FB || {};
       ctx.globalAlpha=1;
       glowOrb(ctx, e.x, e.y, r*2.1, c, .14);
     }
+    // attack telegraph arc for melee foes
+    if (e.state==='wind' && (e.type==='ronin')){
+      ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(dir);
+      ctx.globalAlpha = .18 + .12*Math.abs(Math.sin(t*16));
+      ctx.fillStyle = '#ff5a5a';
+      ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,e.r*2.6*1.0,-0.85,0.85); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = .55; ctx.strokeStyle='#ffd0d6'; ctx.lineWidth=1.2;
+      ctx.beginPath(); ctx.arc(0,0,e.r*2.6,-0.85,0.85); ctx.stroke();
+      ctx.restore(); ctx.globalAlpha=1;
+    }
     if (art && art.complete && art.naturalWidth){
       const h = r*3.15, w = h*art.naturalWidth/art.naturalHeight;
       const flip = Math.cos(dir) < -0.12 ? -1 : 1;
@@ -2106,7 +2116,7 @@ window.FB = window.FB || {};
           else {
             e.x += Math.cos(ang)*e.spd*dt; e.y += Math.sin(ang)*e.spd*dt;
             e.atk-=dt;
-            if (e.atk<=0 && dist<120*G.K){ e.state='wind'; e.st=0.72; }
+            if (e.atk<=0 && dist<120*G.K){ e.state='wind'; e.st=0.72; G.addRing(e.x,e.y,10,86*G.K,'rgba(255,77,99,.42)',0.72); }
           }
           break; }
         case 'turret': {
@@ -2503,7 +2513,7 @@ window.FB = window.FB || {};
     for (const e of G.enemies){
       if (e.dead) continue;
       if (e.spawnT>0){ drawSpawnGhost(e); continue; }
-      if (e.boss) FB.SPR.drawBoss(ctx,e,G.K,G.t,IMG['boss_'+e.id]);
+      if (e.boss){ drawBossTelegraph(e); FB.SPR.drawBoss(ctx,e,G.K,G.t,IMG['boss_'+e.id]); }
       else FB.SPR.drawEnemy(ctx,e,G.K,G.t,IMG['e_'+e.type]);
       if (e.type==='drone' && e.laser){ drawLaser(e); }
       if (e.type==='shield'){ }
@@ -2692,6 +2702,46 @@ window.FB = window.FB || {};
     ctx.globalAlpha = 1;
   }
   function drawSpawnMarks(){}
+
+  function drawBossTelegraph(b){
+    const a=G.arena, p=G.player, r=b.r*G.K;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(a.x,a.y,a.w,a.h); ctx.clip();
+    if (b.state==='charge' && !b.charging && b.tele!=null){
+      ctx.globalAlpha=.45+.3*Math.abs(Math.sin(G.t*16));
+      ctx.strokeStyle='#ff3b4e'; ctx.lineWidth=5*G.K; ctx.setLineDash([16,12]);
+      ctx.beginPath(); ctx.moveTo(b.x,b.y);
+      ctx.lineTo(b.x+Math.cos(b.tele)*2400, b.y+Math.sin(b.tele)*2400); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha=.35; ctx.strokeStyle='#ffd0d6'; ctx.lineWidth=1.5*G.K;
+      ctx.beginPath(); ctx.moveTo(b.x,b.y);
+      ctx.lineTo(b.x+Math.cos(b.tele)*2400, b.y+Math.sin(b.tele)*2400); ctx.stroke();
+    }
+    if (b.state==='teleslash'){
+      ctx.globalAlpha=.20+.12*Math.abs(Math.sin(G.t*14));
+      ctx.translate(b.x,b.y); ctx.rotate(b.face);
+      ctx.fillStyle='#ff3b4e';
+      ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,r*3.0,-0.95,0.95); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha=.6; ctx.strokeStyle='#ffb3bd'; ctx.lineWidth=1.5*G.K;
+      ctx.beginPath(); ctx.arc(0,0,r*3.0,-0.95,0.95); ctx.stroke();
+    }
+    if (b.state==='fan' || b.state==='wave' || b.state==='radial'){
+      const ang=Math.atan2(p.y-b.y,p.x-b.x);
+      ctx.globalAlpha=.16+.1*Math.abs(Math.sin(G.t*12));
+      ctx.fillStyle=b.def.col;
+      ctx.beginPath(); ctx.moveTo(b.x,b.y);
+      const spread = b.state==='fan'? 0.75 : (b.state==='radial'? Math.PI : 0.5);
+      ctx.arc(b.x,b.y,r*7, ang-spread, ang+spread); ctx.closePath(); ctx.fill();
+    }
+    if (b.state==='ring'){
+      ctx.globalAlpha=.4+.2*Math.abs(Math.sin(G.t*14));
+      ctx.strokeStyle='#ff54d6'; ctx.lineWidth=3*G.K;
+      ctx.beginPath(); ctx.arc(b.x,b.y,r*1.4,0,7); ctx.stroke();
+      ctx.globalAlpha=.25;
+      ctx.beginPath(); ctx.arc(b.x,b.y,r*2.2,0,7); ctx.stroke();
+    }
+    ctx.restore(); ctx.globalAlpha=1;
+  }
 
   function drawLaser(e){
     const p=G.player;
