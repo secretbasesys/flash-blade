@@ -1,7 +1,7 @@
 # DELIVERY — 일섬 블레이드 v1.1.0
 
 - 날짜: 2026-12-07
-- 저장소: `secretbasesys/flash-blade` (public, main/root) — 커밋 `6f66cc4`
+- 저장소: `secretbasesys/flash-blade` (public, main/root) — 커밋 `0be365a`
 - 라이브: https://secretbasesys.github.io/flash-blade/ (HTTP 200, 1,408,687 B — 로컬 `index.html`과 SHA-256 동일 `0f32556f…5d20648`)
 - 단일 파일: `/workspace/downloads/flash-blade.html` (동일 바이트)
 - 아케이드 허브: `games.json` flash-blade v1.1.0로 갱신·푸시(`6e889d9`), 라이브 카드 v1.1.0 확인
