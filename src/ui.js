@@ -328,6 +328,7 @@ window.FB = window.FB || {};
     if (G.mode==='endless') best.wave = Math.max(best.wave||0, r.wave||0);
     G.saveStore();
     $('#resKicker').textContent = win? '도장의 끝' : (G.mode==='endless'? '무한 도장 종료' : '도장을 떠난다');
+    $('#btnAgain').textContent = G.mode==='endless'? '다시 도전' : '다시 베기';
     const title = $('#resTitle');
     title.textContent = win? '천공을 베었다' : (G.mode==='endless'? '무한 도장 · '+r.wave+'웨이브' : '패배');
     title.className = win? 'win':'';

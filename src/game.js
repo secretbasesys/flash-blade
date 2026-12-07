@@ -198,6 +198,7 @@ window.FB = window.FB || {};
   // ---------- room setup ----------
   G.enterRoom = function(zi, ri, fresh){
     G.state='playing';
+    G.cancelAim();
     G.run.zone=zi; G.run.room=ri;
     G.boss=null; G.bossIntro=null;
     G.enemies=[]; G.bullets=[]; G.parts=[]; G.texts=[]; G.slashes=[]; G.afters=[]; G.rings=[]; G.bolts=[];
@@ -227,6 +228,7 @@ window.FB = window.FB || {};
 
   G.startWave = function(n){
     G.state='playing';
+    G.cancelAim();
     G.run.wave=n;
     G.run.zone = Math.floor((n-1)/5)%3;
     G.boss=null; G.bossIntro=null;
@@ -399,10 +401,7 @@ window.FB = window.FB || {};
     if (p.combo===30) G.unlockAch('chain30');
     if (G.run.combo===undefined || p.combo>G.run.combo) G.run.combo=p.combo;
     // bomber explodes
-    if (e.type==='bomber'){
-      setTimeout(()=>{},0);
-      G.explode(e.x, e.y, 96*G.K, 3, true);
-    }
+    if (e.type==='bomber'){ G.explode(e.x, e.y, 96*G.K, 3, true); }
     // nova
     if (G.has('nova') && p.combo>=3){
       G.explode(e.x, e.y, 72*G.K, 1, false);
@@ -1129,6 +1128,7 @@ window.FB = window.FB || {};
   G.clearRoom = function(){
     if (G.cleared) return;
     G.cleared = true;
+    G.cancelAim();
     const p=G.player;
     G.run.score += 40 + Math.round(G.roomTime*2);
     if (G.roomTime<15) G.unlockAch('rush');

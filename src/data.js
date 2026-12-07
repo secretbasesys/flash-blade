@@ -4,7 +4,7 @@ window.FB = window.FB || {};
 
   D.version = 'v1.0.0';
   D.dash = {
-    len: 236, width: 13, dur: 0.105, cd: 0.42, skid: 0.16,
+    len: 236, width: 13, dur: 0.105, cd: 0.38, skid: 0.18,
     aimScale: 0.22, aimScale2: 0.14, buffer: 0.28, comboHold: 1.45
   };
   D.player = { hp: 5, r: 11, moveSpd: 126 };

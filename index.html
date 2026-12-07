@@ -274,7 +274,7 @@ window.FB = window.FB || {};
 
   D.version = 'v1.0.0';
   D.dash = {
-    len: 236, width: 13, dur: 0.105, cd: 0.42, skid: 0.16,
+    len: 236, width: 13, dur: 0.105, cd: 0.38, skid: 0.18,
     aimScale: 0.22, aimScale2: 0.14, buffer: 0.28, comboHold: 1.45
   };
   D.player = { hp: 5, r: 11, moveSpd: 126 };
@@ -1414,6 +1414,7 @@ window.FB = window.FB || {};
   // ---------- room setup ----------
   G.enterRoom = function(zi, ri, fresh){
     G.state='playing';
+    G.cancelAim();
     G.run.zone=zi; G.run.room=ri;
     G.boss=null; G.bossIntro=null;
     G.enemies=[]; G.bullets=[]; G.parts=[]; G.texts=[]; G.slashes=[]; G.afters=[]; G.rings=[]; G.bolts=[];
@@ -1443,6 +1444,7 @@ window.FB = window.FB || {};
 
   G.startWave = function(n){
     G.state='playing';
+    G.cancelAim();
     G.run.wave=n;
     G.run.zone = Math.floor((n-1)/5)%3;
     G.boss=null; G.bossIntro=null;
@@ -1615,10 +1617,7 @@ window.FB = window.FB || {};
     if (p.combo===30) G.unlockAch('chain30');
     if (G.run.combo===undefined || p.combo>G.run.combo) G.run.combo=p.combo;
     // bomber explodes
-    if (e.type==='bomber'){
-      setTimeout(()=>{},0);
-      G.explode(e.x, e.y, 96*G.K, 3, true);
-    }
+    if (e.type==='bomber'){ G.explode(e.x, e.y, 96*G.K, 3, true); }
     // nova
     if (G.has('nova') && p.combo>=3){
       G.explode(e.x, e.y, 72*G.K, 1, false);
@@ -2345,6 +2344,7 @@ window.FB = window.FB || {};
   G.clearRoom = function(){
     if (G.cleared) return;
     G.cleared = true;
+    G.cancelAim();
     const p=G.player;
     G.run.score += 40 + Math.round(G.roomTime*2);
     if (G.roomTime<15) G.unlockAch('rush');
@@ -3288,6 +3288,7 @@ window.FB = window.FB || {};
     if (G.mode==='endless') best.wave = Math.max(best.wave||0, r.wave||0);
     G.saveStore();
     $('#resKicker').textContent = win? '도장의 끝' : (G.mode==='endless'? '무한 도장 종료' : '도장을 떠난다');
+    $('#btnAgain').textContent = G.mode==='endless'? '다시 도전' : '다시 베기';
     const title = $('#resTitle');
     title.textContent = win? '천공을 베었다' : (G.mode==='endless'? '무한 도장 · '+r.wave+'웨이브' : '패배');
     title.className = win? 'win':'';
