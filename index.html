@@ -1883,8 +1883,8 @@ window.FB = window.FB || {};
       const ang = base + i*(TAU/Math.max(1,n)) + rand(-0.22,0.22);
       const d = rand(165,205)*G.K;
       out.push({
-        x: clamp(p.x+Math.cos(ang)*d, a.x+28*G.K, a.x+a.w-28*G.K),
-        y: clamp(p.y+Math.sin(ang)*d, a.y+28*G.K, a.y+a.h-28*G.K)
+        x: clamp(p.x+Math.cos(ang)*d, a.x+40*G.K, a.x+a.w-40*G.K),
+        y: clamp(p.y+Math.sin(ang)*d, a.y+40*G.K, a.y+a.h-40*G.K)
       });
     }
     return out;
