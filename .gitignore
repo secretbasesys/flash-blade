@@ -3,3 +3,4 @@ shots/
 *.py
 __pycache__/
 *.png
+tools/

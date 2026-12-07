@@ -157,9 +157,9 @@ window.FB = window.FB || {};
     choices.forEach((u, i)=>{
       const b = document.createElement('button');
       b.className='card'; b.style.setProperty('--rc', u.col);
-      const c = document.createElement('canvas'); c.width=56; c.height=56;
+      const c = document.createElement('canvas'); c.width=64; c.height=64;
       const cx = c.getContext('2d'); cx.imageSmoothingEnabled=false;
-      cx.drawImage(FB.SPR.iconCanvas(u.icon, 48), 0,0,56,56);
+      cx.drawImage(FB.SPR.iconCanvas(u.icon, 64), 0,0,64,64);
       b.appendChild(c);
       const d = document.createElement('div');
       d.innerHTML = '<div class="cName">'+u.name+' <span class="rar">'+u.rar+'</span></div><div class="cDesc">'+u.desc+'</div>';
@@ -183,6 +183,19 @@ window.FB = window.FB || {};
     G.saveRun();
     $('#pauseStat').innerHTML = (G.mode==='endless'? '무한 '+G.run.wave+'웨이브' : ((G.run.zone+1)+'구역 '+(G.run.room+1)+'방'))+
       ' · 점수 '+fmt(G.run.score)+' · 검기 '+G.run.upgrades.length+'개';
+    const bd = $('#pauseBuild');
+    if (bd){
+      bd.innerHTML='';
+      if (!G.run.upgrades.length){ bd.textContent = '아직 검기 없음'; }
+      for (const id of G.run.upgrades){
+        const u = D.upById[id]; if (!u) continue;
+        const cv=document.createElement('canvas'); cv.width=28; cv.height=28;
+        const cx=cv.getContext('2d'); cx.imageSmoothingEnabled=false;
+        cx.drawImage(FB.SPR.iconCanvas(u.icon,32),0,0,28,28);
+        cv.title = u.name + ' — ' + u.desc;
+        bd.appendChild(cv);
+      }
+    }
     UI.syncSettings();
     show('#scrPause');
   };

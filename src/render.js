@@ -3,6 +3,7 @@ window.FB = window.FB || {};
   const R = FB.Render = {};
   const D = FB.DATA;
   const G = FB.Game;
+  const TAU = Math.PI*2;
   let cv, ctx, dpr=1, W=390, H=844;
   const IMG = {};
 
@@ -62,6 +63,7 @@ window.FB = window.FB || {};
     drawArenaBG();
     drawMotes(dt);
     drawSpawnMarks();
+    drawPortals();
 
     // rings under
     for (const r of G.rings){
@@ -70,6 +72,17 @@ window.FB = window.FB || {};
       ctx.strokeStyle = r.col; ctx.lineWidth = Math.max(1.5, 5*(1-u));
       ctx.beginPath(); ctx.arc(r.x,r.y,rad,0,7); ctx.stroke();
       ctx.globalAlpha = 1;
+    }
+
+    // passive arcs (vamp / mirror / counter / reflect)
+    for (const q of G.arcs){
+      const u = q.t/q.dur;
+      ctx.save(); ctx.translate(q.x,q.y); ctx.rotate(q.ang);
+      ctx.globalAlpha = (1-u)*0.95;
+      ctx.strokeStyle = q.col; ctx.lineWidth = Math.max(1, q.w*(1-u*0.55));
+      ctx.lineCap='round';
+      ctx.beginPath(); ctx.arc(0,0,q.r*(0.55+u*0.45), -0.95, 0.95); ctx.stroke();
+      ctx.restore(); ctx.globalAlpha=1;
     }
 
     // afterimages
@@ -94,20 +107,54 @@ window.FB = window.FB || {};
     for (const e of G.enemies){
       if (e.dead) continue;
       if (e.spawnT>0){ drawSpawnGhost(e); continue; }
-      if (e.boss){ drawBossTelegraph(e); FB.SPR.drawBoss(ctx,e,G.K,G.t,IMG['boss_'+e.id]); }
+      if (e.boss){ drawBossAura(e); drawBossTelegraph(e); FB.SPR.drawBoss(ctx,e,G.K,G.t,IMG['boss_'+e.id]); }
       else FB.SPR.drawEnemy(ctx,e,G.K,G.t,IMG['e_'+e.type]);
       if (e.type==='drone' && e.laser){ drawLaser(e); }
       if (e.type==='shield'){ }
     }
 
-    // player
+    // slow field — 시간의 검
     const p = G.player;
+    if (p && G.run && G.has('slow') && G.state==='playing'){
+      ctx.save();
+      ctx.globalAlpha = 0.07+0.035*Math.sin(G.t*2.2);
+      ctx.strokeStyle = '#9fe8ff'; ctx.lineWidth = 1; ctx.setLineDash([4,10]);
+      ctx.beginPath(); ctx.arc(p.x,p.y,160*G.K,0,7); ctx.stroke();
+      ctx.setLineDash([]); ctx.restore();
+    }
+
+    // player
     if (p && p.state!=='dead'){
       if (p.iframe>0 && p.state!=='dash' && Math.floor(G.t*22)%2===0){ /* blink */ }
       else FB.SPR.drawPlayer(ctx,p,G.K,G.t,IMG['p_hero']);
       if (p.shield>0){
         ctx.strokeStyle='rgba(159,232,255,.8)'; ctx.lineWidth=1.6;
         ctx.beginPath(); ctx.arc(p.x,p.y,p.r+7,0,7); ctx.stroke();
+      }
+      // 광전사의 칼 — 20연쇄 이상 붉은 오라
+      if (G.has('rage') && p.combo>=20){
+        const pu = 0.5+0.5*Math.sin(G.t*9);
+        ctx.save();
+        ctx.globalAlpha = 0.16+0.12*pu;
+        const rg = ctx.createRadialGradient(p.x,p.y,p.r,p.x,p.y,p.r*3.2);
+        rg.addColorStop(0,'rgba(255,122,60,.7)'); rg.addColorStop(1,'rgba(255,60,40,0)');
+        ctx.fillStyle=rg; ctx.beginPath(); ctx.arc(p.x,p.y,p.r*3.2,0,7); ctx.fill();
+        ctx.globalAlpha = 0.5+0.4*pu;
+        ctx.strokeStyle='#ff9d4d'; ctx.lineWidth=1.4;
+        ctx.beginPath(); ctx.arc(p.x,p.y,p.r+9+pu*3, G.t*3, G.t*3+2.2); ctx.stroke();
+        ctx.restore();
+      }
+      // 반격의 자세 — 다음 일섬 강화 표시
+      if (p.nextBonus>0){
+        const pu = 0.5+0.5*Math.sin(G.t*10);
+        ctx.save();
+        ctx.globalAlpha = 0.55+0.35*pu;
+        ctx.strokeStyle='#ffd257'; ctx.lineWidth=1.6;
+        ctx.beginPath(); ctx.arc(p.x,p.y,p.r+13, 0, 7); ctx.stroke();
+        ctx.globalAlpha = 0.9;
+        ctx.fillStyle='#ffd257'; ctx.font='700 9px Galmuri11, monospace'; ctx.textAlign='center';
+        ctx.fillText('반격 준비', p.x, p.y-p.r-17);
+        ctx.restore();
       }
       // cooldown ring
       if (p.cd>0 && p.state!=='dash'){
@@ -169,6 +216,20 @@ window.FB = window.FB || {};
       ctx.fillStyle = t.col;
       ctx.fillText(t.txt, t.x, t.y);
     }
+    // passive trigger pops (icon + name)
+    for (const q of G.pops){
+      const u = q.t/q.dur;
+      const a = Math.max(0,1-u) * Math.min(1, q.t/0.12);
+      const sz = 20*Math.min(1.25, G.K+0.25);
+      ctx.save();
+      ctx.globalAlpha = a;
+      if (FB.SPR.iconCanvas) ctx.drawImage(FB.SPR.iconCanvas(q.id,32), q.x-sz/2, q.y-sz, sz, sz);
+      ctx.font='700 '+Math.round(9*Math.min(1.35,G.K+0.35))+'px Galmuri11, monospace';
+      ctx.textAlign='center';
+      ctx.fillStyle='rgba(0,0,0,.7)'; ctx.fillText(q.label, q.x+1, q.y+9);
+      ctx.fillStyle=q.col||'#eaf6ff'; ctx.fillText(q.label, q.x, q.y+8);
+      ctx.restore();
+    }
     ctx.globalAlpha = 1;
     ctx.restore();
 
@@ -176,8 +237,99 @@ window.FB = window.FB || {};
 
     if (G.flashW>0){ ctx.fillStyle='rgba(255,250,235,'+(G.flashW*0.55)+')'; ctx.fillRect(0,0,W,H); }
     if (G.flashR>0){ ctx.fillStyle='rgba(255,40,70,'+(G.flashR*0.32)+')'; ctx.fillRect(0,0,W,H); }
+    drawRageBanner();
     if (G.bossIntro) drawBossIntro();
   };
+
+  // ---------- reinforcement portals ----------
+  function drawPortals(){
+    for (const q of G.portals){
+      const u = Math.min(1, q.t/D.reinforce.warn);
+      const r = 34*G.K*(0.62+u*0.38);
+      const col = D.reinforce.col;
+      ctx.save();
+      // soft rising glow (no hard edges)
+      const gg = ctx.createRadialGradient(q.x, q.y-r*0.3, 0, q.x, q.y-r*0.3, r*1.75);
+      gg.addColorStop(0,'rgba(255,107,214,'+(0.18+0.22*u)+')');
+      gg.addColorStop(0.55,'rgba(255,107,214,'+(0.07+0.10*u)+')');
+      gg.addColorStop(1,'rgba(255,107,214,0)');
+      ctx.fillStyle = gg;
+      ctx.beginPath(); ctx.ellipse(q.x, q.y-r*0.35, r*1.55, r*1.7, 0, 0, 7); ctx.fill();
+      // ground ring
+      ctx.globalAlpha = 0.35+0.55*u;
+      ctx.strokeStyle = col; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.ellipse(q.x,q.y,r,r*0.42,0,0,7); ctx.stroke();
+      ctx.globalAlpha = 0.14+0.3*u;
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.ellipse(q.x,q.y,r*0.7,r*0.29,0,0,7); ctx.fill();
+      // inner swirl
+      ctx.globalAlpha = 0.5+0.4*u; ctx.strokeStyle='#ffd0f4'; ctx.lineWidth=1.4;
+      for (let k=0;k<2;k++){
+        const a0 = q.t*(3+k*1.4) + k*Math.PI;
+        ctx.beginPath(); ctx.ellipse(q.x,q.y,r*0.52, r*0.22, 0, a0, a0+2.2); ctx.stroke();
+      }
+      // countdown arc
+      ctx.globalAlpha = 0.95;
+      ctx.strokeStyle = '#fff0fb'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.ellipse(q.x,q.y,r*1.24,r*0.53,0,-Math.PI/2,-Math.PI/2+TAU*u); ctx.stroke();
+      // rotating sparks + rising wisps
+      for (let i=0;i<7;i++){
+        const a = q.t*3.4 + i*TAU/7;
+        ctx.globalAlpha = 0.55+0.4*u;
+        ctx.fillStyle = col;
+        ctx.fillRect(q.x+Math.cos(a)*r*1.5-1.5, q.y+Math.sin(a)*r*0.64-1.5, 3, 3);
+        const ph = (q.t*1.2 + i*0.21) % 1;
+        ctx.globalAlpha = (1-ph)*0.6;
+        ctx.fillRect(q.x+Math.cos(a)*r*0.5-1, q.y-ph*r*1.6-2, 2, 3);
+      }
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------- rage aura / banner ----------
+  function drawBossAura(b){
+    if (b.phase!==2) return;
+    const r=b.r*G.K, pu=0.5+0.5*Math.sin(G.t*5.5);
+    ctx.save();
+    ctx.globalAlpha=0.14+0.1*pu;
+    const g=ctx.createRadialGradient(b.x,b.y,r*0.4,b.x,b.y,r*2.3);
+    g.addColorStop(0,'rgba(255,59,78,.65)'); g.addColorStop(1,'rgba(255,59,78,0)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(b.x,b.y,r*2.3,0,7); ctx.fill();
+    for (let i=0;i<2;i++){
+      ctx.globalAlpha=0.30+0.22*pu;
+      ctx.strokeStyle=i?'#ffd257':'#ff3b4e'; ctx.lineWidth=2;
+      const sp = i? -2.1 : 2.7;
+      ctx.beginPath(); ctx.arc(b.x,b.y,r*(1.45+i*0.32), G.t*sp, G.t*sp+2.1); ctx.stroke();
+    }
+    for (let i=0;i<7;i++){
+      const ph=(G.t*0.85+i*0.37)%1, a=i*2.3;
+      ctx.globalAlpha=(1-ph)*0.7;
+      ctx.fillStyle=i%2?'#ffd257':'#ff6b7a';
+      ctx.fillRect(b.x+Math.cos(a)*r*(0.9+ph*0.5), b.y-r*0.5-ph*r*1.4, 2.2, 2.2);
+    }
+    ctx.restore(); ctx.globalAlpha=1;
+  }
+
+  function drawRageBanner(){
+    const rb=G.rageBanner; if(!rb) return;
+    const u=rb.t/rb.dur;
+    const a=Math.min(1,u/0.15)*Math.max(0,1-Math.max(0,(u-0.72)/0.28));
+    const top = 8*Math.max(1, Math.min(1.45, W/440));
+    const y = top+94;
+    ctx.save();
+    ctx.globalAlpha=a;
+    ctx.fillStyle='rgba(42,2,9,.82)';
+    ctx.fillRect(0,y-24,W,48);
+    ctx.strokeStyle='rgba(255,59,78,.85)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(0,y-24); ctx.lineTo(W,y-24); ctx.moveTo(0,y+24); ctx.lineTo(W,y+24); ctx.stroke();
+    ctx.textAlign='center';
+    ctx.fillStyle='#ffbcc4'; ctx.font='10px Galmuri11, monospace';
+    ctx.fillText(rb.title+' · '+rb.name, W/2, y-6);
+    ctx.fillStyle='#ff6b7a'; ctx.font='700 '+Math.round(20*Math.min(1.3,G.K))+'px Galmuri11, monospace';
+    ctx.fillText('격노', W/2, y+18);
+    ctx.restore(); ctx.globalAlpha=1;
+  }
 
   // ---------- ambient motes ----------
   let motes=[], motesZone=-1;
@@ -338,13 +490,31 @@ window.FB = window.FB || {};
 
   function drawBullet(b){
     const a = Math.atan2(b.vy,b.vx);
+    if (b.trail && b.trail.length>1){
+      ctx.save();
+      ctx.globalAlpha = 0.55;
+      ctx.strokeStyle = b.rageHit? 'rgba(255,242,200,.85)':'rgba(255,210,87,.55)';
+      ctx.lineWidth = Math.max(1.2, b.r*0.75);
+      ctx.lineCap='round';
+      ctx.beginPath();
+      ctx.moveTo(b.trail[0].x, b.trail[0].y);
+      for (let i=1;i<b.trail.length;i++) ctx.lineTo(b.trail[i].x, b.trail[i].y);
+      ctx.stroke();
+      ctx.restore(); ctx.globalAlpha=1;
+    }
     if (b.kind==='enemy'){
+      if (b.rageShot){
+        const pu = 0.5+0.5*Math.sin(G.t*14);
+        ctx.globalAlpha=.30+.2*pu; ctx.strokeStyle='#ff3b4e'; ctx.lineWidth=2;
+        ctx.beginPath(); ctx.arc(b.x,b.y,b.r+4,0,7); ctx.stroke();
+        ctx.globalAlpha=1;
+      }
       ctx.globalAlpha=.25; ctx.fillStyle=b.col;
       ctx.beginPath(); ctx.ellipse(b.x-Math.cos(a)*b.r*1.6, b.y-Math.sin(a)*b.r*1.6, b.r*1.4, b.r*0.9, a, 0, 7); ctx.fill();
       ctx.globalAlpha=1;
       ctx.strokeStyle=b.col; ctx.lineWidth=1.6;
       ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,7); ctx.stroke();
-      ctx.fillStyle='#ffd9ec';
+      ctx.fillStyle= b.rageShot? '#ffd0b0':'#ffd9ec';
       ctx.beginPath(); ctx.arc(b.x,b.y,b.r*0.42,0,7); ctx.fill();
     } else {
       ctx.globalAlpha=.3; ctx.fillStyle='#ffd257';
@@ -478,23 +648,26 @@ window.FB = window.FB || {};
     ctx.fillStyle='rgba(230,245,255,.8)';
     ctx.fillRect(bx+3*u,by+2,3*u,12*u); ctx.fillRect(bx+11*u,by+2,3*u,12*u);
 
-    // zone / room dots
+    // zone / room dots (boss HP bar takes the row, so hide dots in boss rooms)
     if (G.mode==='campaign'){
       const z=G.run.zone, r=G.run.room;
+      const zoneY = top + 19*u + 12;
       ctx.textAlign='left'; ctx.font='700 11px Galmuri11, monospace';
       ctx.fillStyle='rgba(200,225,255,.75)';
-      ctx.fillText((z+1)+'구역 · '+(r+1)+'방', padX, top+34);
-      for (let i=0;i<3;i++){
-        for (let j=0;j<5;j++){
-          const on = (i<z)||(i===z&&j<=r);
-          ctx.fillStyle = on? (i===z?'#5fe8ff':'rgba(95,232,255,.4)') : 'rgba(255,255,255,.13)';
-          ctx.fillRect(padX+2+i*34+j*6, top+39, 4, 3);
+      ctx.fillText((z+1)+'구역 · '+(r+1)+'방', padX, zoneY);
+      if (!G.boss){
+        for (let i=0;i<3;i++){
+          for (let j=0;j<5;j++){
+            const on = (i<z)||(i===z&&j<=r);
+            ctx.fillStyle = on? (i===z?'#5fe8ff':'rgba(95,232,255,.4)') : 'rgba(255,255,255,.13)';
+            ctx.fillRect(padX+2+i*34+j*6, zoneY+5, 4, 3);
+          }
         }
       }
     } else {
       ctx.textAlign='left'; ctx.font='700 11px Galmuri11, monospace';
       ctx.fillStyle='rgba(200,225,255,.8)';
-      ctx.fillText('무한 도장 · '+G.run.wave+' 웨이브', padX, top+34);
+      ctx.fillText('무한 도장 · '+G.run.wave+' 웨이브', padX, top+19*u+12);
     }
 
     // combo
@@ -523,7 +696,7 @@ window.FB = window.FB || {};
     // boss bar
     if (G.boss && !G.boss.dead){
       const b=G.boss;
-      const w=Math.min(W-70, 420), x=(W-w)/2, y=top+56;
+      const w=Math.min(W-70, 420), x=(W-w)/2, y=top+62;
       ctx.textAlign='left'; ctx.font='700 11px Galmuri11, monospace'; ctx.fillStyle='#ffd0d6';
       ctx.fillText(b.def.name, x, y-5);
       ctx.textAlign='right'; ctx.fillStyle='rgba(255,208,214,.7)';

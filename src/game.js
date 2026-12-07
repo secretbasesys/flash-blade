@@ -28,6 +28,7 @@ window.FB = window.FB || {};
   G.bossIntro=null;
   G.enemies=[]; G.bullets=[]; G.parts=[]; G.texts=[]; G.slashes=[]; G.afters=[]; G.rings=[]; G.bolts=[];
   G.spawnQueue=[];
+  G.portals=[]; G.pops=[]; G.arcs=[]; G.rageBanner=null;
   G.roomTime=0;
   G.roomStartHp=0;
   G.cleared=false;
@@ -202,7 +203,7 @@ window.FB = window.FB || {};
     G.run.zone=zi; G.run.room=ri;
     G.boss=null; G.bossIntro=null;
     G.enemies=[]; G.bullets=[]; G.parts=[]; G.texts=[]; G.slashes=[]; G.afters=[]; G.rings=[]; G.bolts=[];
-    G.spawnQueue=[]; G.roomTime=0; G.cleared=false; G.clearTimer=0;
+    G.spawnQueue=[]; G.portals=[]; G.pops=[]; G.arcs=[]; G.rageBanner=null; G.roomTime=0; G.cleared=false; G.clearTimer=0;
     const p=G.player;
     p.x=G.cx(); p.y=G.cy()+60*G.K; p.state='idle'; p.cd=0; p.iframe=0.5;
     p.combo=0; p.comboT=0; p.dash=null; p.skidT=0; p.vx=p.vy=0;
@@ -216,7 +217,8 @@ window.FB = window.FB || {};
       if (FB.Audio) FB.Audio.mood(D.zones[zi].mood, true);
     } else {
       for (const w of G.roomPlan.waves){
-        G.spawnQueue.push({ at:w.at, foes:w.foes.slice(), elite:!!G.roomPlan.elite });
+        G.spawnQueue.push({ at:w.at, foes:w.foes.slice(), elite:!!G.roomPlan.elite,
+          reinforce:!!w.reinforce, warned:false, pos:null });
         G.roomTotal += w.foes.length;
       }
       if (FB.Audio) FB.Audio.mood(D.zones[zi].mood, false);
@@ -233,7 +235,7 @@ window.FB = window.FB || {};
     G.run.zone = Math.floor((n-1)/5)%3;
     G.boss=null; G.bossIntro=null;
     G.enemies=[]; G.bullets=[]; G.parts=[]; G.texts=[]; G.slashes=[]; G.afters=[]; G.rings=[]; G.bolts=[];
-    G.spawnQueue=[]; G.roomTime=0; G.cleared=false; G.clearTimer=0;
+    G.spawnQueue=[]; G.portals=[]; G.pops=[]; G.arcs=[]; G.rageBanner=null; G.roomTime=0; G.cleared=false; G.clearTimer=0;
     const p=G.player;
     p.x=G.cx(); p.y=G.cy()+60*G.K; p.state='idle'; p.cd=0; p.iframe=0.6;
     p.shield = G.has('shield')?1:0;
@@ -250,10 +252,38 @@ window.FB = window.FB || {};
       for (let i=0;i<count;i++) foes.push(z.foes[Math.floor(Math.random()*z.foes.length)]);
       G.spawnQueue.push({at:0.15, foes:foes.slice(0,Math.ceil(count/2)), elite});
       if (count>2) G.spawnQueue.push({at:4.0, foes:foes.slice(Math.ceil(count/2)), elite});
-      G.roomTotal = count;
+      // 후반 웨이브는 포탈 증원으로 호흡을 늘린다(초반 2웨이브는 짧게 유지)
+      if (n>=3 && count>5){
+        const extra=[];
+        for (let i=0;i<Math.min(3,1+Math.floor(n/6));i++) extra.push(z.foes[Math.floor(Math.random()*z.foes.length)]);
+        G.spawnQueue.push({at:9.0, foes:extra, elite, reinforce:true, warned:false, pos:null});
+        G.roomTotal += extra.length;
+      }
+      G.roomTotal = count + G.spawnQueue.filter(q=>q.reinforce).reduce((s,q)=>s+q.foes.length,0);
       if (FB.Audio) FB.Audio.mood(z.mood, false);
     }
     if (FB.UI){ FB.UI.syncHud(); FB.UI.toast('무한 도장 — '+n+' 웨이브','gold'); }
+  };
+
+  // 증원 포탈: 플레이어 주위 한 바퀴에 자리를 잡고, 그 자리에서 적이 나온다.
+  G.portalSpots = function(n){
+    const p=G.player, a=G.arena, out=[];
+    const base = rand(0,TAU);
+    for (let i=0;i<n;i++){
+      const ang = base + i*(TAU/Math.max(1,n)) + rand(-0.22,0.22);
+      const d = rand(165,205)*G.K;
+      out.push({
+        x: clamp(p.x+Math.cos(ang)*d, a.x+28*G.K, a.x+a.w-28*G.K),
+        y: clamp(p.y+Math.sin(ang)*d, a.y+28*G.K, a.y+a.h-28*G.K)
+      });
+    }
+    return out;
+  };
+  G.openPortals = function(q){
+    q.warned = true;
+    q.pos = G.portalSpots(q.foes.length);
+    for (const pos of q.pos) G.portals.push({x:pos.x, y:pos.y, t:0, dur:D.reinforce.warn+0.35, src:q});
+    if (FB.Audio) FB.Audio.sfx('portal');
   };
 
   G.spawnPos = function(minDist){
@@ -316,6 +346,11 @@ window.FB = window.FB || {};
   G.addText = function(x,y,txt,col,size){ G.texts.push({x,y,txt,col:col||'#fff',t:0,dur:0.75,size:size||13}); };
   G.addSlash = function(x,y,ang,len,col,dur){ G.slashes.push({x,y,ang,len,col:col||'#eafcff',t:0,dur:dur||0.22}); };
   G.addBolt = function(x,y){ G.bolts.push({x,y,t:0,dur:0.28}); };
+  G.addArc = function(x,y,ang,r,col,dur,w){ G.arcs.push({x,y,ang,r,col,t:0,dur:dur||0.3,w:w||3}); };
+  G.passivePop = function(id,x,y,label){
+    const u = D.upById[id]; if (!u) return;
+    G.pops.push({id, x, y:(y==null?G.player.y:y)-16*G.K, t:0, dur:0.95, label:label||u.name, col:u.col});
+  };
 
   G.traumaAdd = function(v){ G.trauma=Math.min(1, G.trauma+v); };
 
@@ -331,7 +366,7 @@ window.FB = window.FB || {};
 
   G.frontBlocked = function(e, fromX, fromY){
     const a = Math.atan2(fromY-e.y, fromX-e.x);
-    return Math.abs(angDiff(a, e.face)) < 1.25;
+    return Math.abs(angDiff(a, e.face)) < 1.05;
   };
 
   G.hitEnemy = function(e, dmg, opt){
@@ -396,7 +431,16 @@ window.FB = window.FB || {};
     G.addText(e.x, e.y-e.r-8, '×'+p.combo, p.combo>=10?'#ff9d7a':(p.combo>=5?'#ffd257':'#9fe8ff'), p.combo>=10?15:13);
     if (FB.Audio) FB.Audio.sfx('kill', {combo:p.combo});
     // combo milestones
-    if (p.combo%10===0 && G.has('vamp')){ G.healPlayer(1); }
+    if (p.combo%10===0 && G.has('vamp')){
+      G.healPlayer(1);
+      G.passivePop('vamp', e.x, e.y, '흡혈');
+      G.addArc(p.x, p.y, Math.atan2(e.y-p.y, e.x-p.x), 34*G.K, '#ff4d63', .45, 4);
+      for (let k=0;k<6;k++) G.addSpark(e.x, e.y, 1, '#ff4d63', 130);
+    }
+    if (G.has('rage')){
+      if (p.combo>=20 && !p.rageOn){ p.rageOn=true; G.passivePop('rage', p.x, p.y, '광전사'); G.addRing(p.x,p.y,10,46*G.K,'rgba(255,122,60,.9)',.4); }
+      if (p.combo<20) p.rageOn=false;
+    }
     if (p.combo===10) G.unlockAch('chain10');
     if (p.combo===30) G.unlockAch('chain30');
     if (G.run.combo===undefined || p.combo>G.run.combo) G.run.combo=p.combo;
@@ -455,6 +499,7 @@ window.FB = window.FB || {};
     p.hp = Math.min(p.maxHp, p.hp+n);
     G.addText(p.x, p.y-26*G.K, '+'+n, '#58e39a', 14);
     G.addRing(p.x,p.y,6,34,'rgba(88,227,154,.8)',.4);
+    G.addArc(p.x,p.y,-Math.PI/2,28*G.K,'#58e39a',.4,2.4);
     if (FB.Audio) FB.Audio.sfx('heal');
     if (FB.UI) FB.UI.syncHud();
   };
@@ -498,35 +543,46 @@ window.FB = window.FB || {};
   G.fire = function(x,y,ang,spd,r,dmg,opt){
     opt=opt||{};
     G.bullets.push({kind:'enemy',x,y,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,r:r*G.K,dmg:dmg||1,life:opt.life||4.2,t:0,
-      col:opt.col||'#ff54d6', pierce:0, hits:{}});
+      col:opt.col||'#ff54d6', pierce:0, hits:{}, rageShot:!!opt.rage, trail:null});
   };
 
   G.reflect = function(b, p){
     b.kind='ally';
     const sp = Math.hypot(b.vx,b.vy);
     const baseAng = Math.atan2(-b.vy,-b.vx);
-    const sp2 = Math.max(240*G.K, sp*1.55);
+    const sp2 = Math.max(240*G.K, sp*1.55)*(b.rageShot?1.12:1);
     b.vx = Math.cos(baseAng)*sp2; b.vy=Math.sin(baseAng)*sp2;
     b.col='#ffd257'; b.dmg = 1 + (G.has('rdmg')?1:0); b.pierce = G.has('pierce')?2:0; b.hits={}; b.life=2.6;
     b.homing = G.has('homing');
+    b.trail = [];
+    if (b.rageShot){
+      // 격노한 보스의 탄을 되받아치면 더 아프고 더 시원하게
+      b.dmg += D.rage.reflectBonus; b.pierce = Math.max(b.pierce,1);
+      b.col = '#fff2c8'; b.rageShot = false; b.rageHit = true;
+      G.hitstopAdd(64); G.slowT = Math.max(G.slowT, D.rage.reflectSlow);
+      if (G.t-(G._reflectTxtT||-9) > 0.14){ G._reflectTxtT=G.t; G.addText(b.x, b.y-14, '격노 반사!', '#ff9d7a', 13); }
+      G.addArc(b.x,b.y,baseAng,42*G.K,'#fff2c8',.34,4);
+    }
     p.combo++; p.comboT=(G.has('combo')?D.dash.comboHold*1.6:D.dash.comboHold);
     p.bestCombo=Math.max(p.bestCombo,p.combo);
     G.run.reflects++; G.run.score += Math.round(6*G.comboMult());
     G.refundDash();
-    if (G.has('counter')) p.nextBonus = Math.max(p.nextBonus, 2);
+    if (G.has('counter')){ p.nextBonus = Math.max(p.nextBonus, 2); G.passivePop('counter', b.x, b.y, '반격 준비'); }
     G.traumaAdd(D.feel.traumaChain);
     G.hitstopAdd(50);
     G.addSpark(b.x,b.y,9,'#ffd257',260);
     G.addRing(b.x,b.y,4,26,'rgba(255,210,87,.9)',.26);
-    G.addText(b.x,b.y-12,'반사!','#ffd257',12);
+    if (G.t-(G._reflectTxtT||-9) > 0.14){ G._reflectTxtT=G.t; G.addText(b.x,b.y-12,'반사!','#ffd257',12); }
     if (FB.Audio) FB.Audio.sfx('reflect',{pitch:p.combo});
     if (G.run.reflects>=25) G.unlockAch('reflect25');
     if (G.has('mirror')){
       for (const s of [-0.36,0.36]){
         const a=baseAng+s, spd=sp2*0.92;
         G.bullets.push({kind:'ally',x:b.x,y:b.y,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd,r:b.r*0.85,dmg:b.dmg,
-          life:2.2,col:'#ffe9a8',pierce:b.pierce,hits:{},homing:b.homing,t:0});
+          life:2.2,col:'#ffe9a8',pierce:b.pierce,hits:{},homing:b.homing,t:0,trail:[],rageHit:b.rageHit});
+        G.addArc(b.x,b.y,a,40*G.K,'#ffe9a8',.3,2.4);
       }
+      G.passivePop('mirror', b.x, b.y, '분열');
     }
     if (FB.UI) FB.UI.syncHud();
   };
@@ -539,33 +595,35 @@ window.FB = window.FB || {};
     G.doDash();
   };
 
-  G.doDash = function(){
+  G.doDash = function(angOverride, distScale, bounced){
     const p=G.player;
-    const a = p.aimAng!=null?p.aimAng:p.face;
-    let dist = D.dash.len*G.K*(G.has('long')?1.25:1);
+    const a = angOverride!=null?angOverride:(p.aimAng!=null?p.aimAng:p.face);
+    let dist = D.dash.len*G.K*(G.has('long')?1.25:1)*(distScale||1);
     const ax=G.arena.x+p.r+2, ay=G.arena.y+p.r+2, bx=G.arena.x+G.arena.w-p.r-2, by=G.arena.y+G.arena.h-p.r-2;
     // clamp to wall
     let ex=p.x+Math.cos(a)*dist, ey=p.y+Math.sin(a)*dist;
-    let hitWall=false;
+    let hitWall=false, wall=null;
     if (ex<ax||ex>bx||ey<ay||ey>by){
-      // compute t to wall
-      let t=1;
-      if (Math.cos(a)>0) t=Math.min(t,(bx-p.x)/(Math.cos(a)*dist));
-      if (Math.cos(a)<0) t=Math.min(t,(ax-p.x)/(Math.cos(a)*dist));
-      if (Math.sin(a)>0) t=Math.min(t,(by-p.y)/(Math.sin(a)*dist));
-      if (Math.sin(a)<0) t=Math.min(t,(ay-p.y)/(Math.sin(a)*dist));
-      t=clamp(t,0.08,1); ex=p.x+Math.cos(a)*dist*t; ey=p.y+Math.sin(a)*dist*t; hitWall=true; dist*=t;
+      let tx=1, ty=1;
+      if (Math.cos(a)>0.0001) tx=Math.min(tx,(bx-p.x)/(Math.cos(a)*dist));
+      if (Math.cos(a)<-0.0001) tx=Math.min(tx,(ax-p.x)/(Math.cos(a)*dist));
+      if (Math.sin(a)>0.0001) ty=Math.min(ty,(by-p.y)/(Math.sin(a)*dist));
+      if (Math.sin(a)<-0.0001) ty=Math.min(ty,(ay-p.y)/(Math.sin(a)*dist));
+      const t=clamp(Math.min(tx,ty),0.08,1);
+      ex=p.x+Math.cos(a)*dist*t; ey=p.y+Math.sin(a)*dist*t; hitWall=true; dist*=t;
+      wall = tx<ty ? 'x' : 'y';
     }
     p.state='dash';
     p.face=a;
-    p.dash = {ang:a, t:0, dur:D.dash.dur, dist:Math.max(30*G.K,dist), sx:p.x, sy:p.y, ex, ey, hit:{}, hitWall, bounced:false};
+    p.dash = {ang:a, t:0, dur:D.dash.dur, dist:Math.max(30*G.K,dist), sx:p.x, sy:p.y, ex, ey, hit:{}, hitWall, wall, bounced:!!bounced};
     p.sqx=0.72; p.sqy=1.4;
     p.iframe=Math.max(p.iframe, D.dash.dur+0.06);
     p.dashCount++;
     G.addSpark(p.x,p.y,4,'#9fe8ff',120);
     if (FB.Audio) FB.Audio.sfx('dash');
-    if (G.has('fast')){
+    if (G.has('fast') && !bounced){
       // immediate short strike
+      G.addSlash(p.x+Math.cos(a)*42*G.K, p.y+Math.sin(a)*42*G.K, a, 24*G.K, '#eafcff', .16);
       G.dashHitSegment(p.x,p.y,p.x+Math.cos(a)*80*G.K,p.y+Math.sin(a)*80*G.K,1,true);
     }
     p.aiming=false;
@@ -579,12 +637,17 @@ window.FB = window.FB || {};
     let any=false;
     for (const e of G.enemies){
       if (e.dead||e.spawnT>0) continue;
-      if (p.dash && p.dash.hit[e===G.boss?'boss':(e.__id||(e.__id=Math.random()))]) continue;
+      const key = e===G.boss?'boss':(e.__id||(e.__id=Math.random()));
+      if (p.dash){
+        if (p.dash.hit[key]) continue;
+        // 방패에 막힌 뒤에도 계속 지나가면 등 뒤에서 베인다
+        if (p.dash.blockAt && p.dash.blockAt.key===key && p.dash.t-p.dash.blockAt.t < 0.04) continue;
+      }
       const d = segDist(x1,y1,x2,y2,e.x,e.y);
       if (d < half + e.r*0.9){
-        if (p.dash) p.dash.hit[e===G.boss?'boss':e.__id]=1;
         const ok=G.hitEnemy(e, dmgTotal, {src:'dash', ang:Math.atan2(e.y-y1,e.x-x1)});
-        if (ok) any=true;
+        if (ok){ if (p.dash) p.dash.hit[key]=1; any=true; }
+        else if (p.dash && e.type==='shield') p.dash.blockAt={key, t:p.dash.t};
       }
     }
     // reflect bullets
@@ -687,7 +750,7 @@ window.FB = window.FB || {};
     // player
     p.iframe = Math.max(0, p.iframe-dtReal);
     p.comboT = Math.max(0, p.comboT-dt);
-    if (p.comboT<=0 && p.combo>0 && p.state!=='dash') p.combo=0;
+    if (p.comboT<=0 && p.combo>0 && p.state!=='dash'){ p.combo=0; p.rageOn=false; }
     p.flashT = Math.max(0,(p.flashT||0)-dtReal);
     if (p.cd>0) p.cd = Math.max(0, p.cd-dt);
     if (p.bufT>0){ p.bufT-=dt; if (p.cd<=0){ p.bufT=0; G.doDash(); } }
@@ -708,6 +771,20 @@ window.FB = window.FB || {};
         G.afters.push({x:p.x,y:p.y,ang:p.face,t:0,dur:0.17});
       }
       if (u>=1){
+        if (p.dash.hitWall && p.dash.wall && G.has('ricochet') && !p.dash.bounced){
+          // 반동 도약 — 벽에서 한 번 튕겨 더 벤다
+          const na = p.dash.wall==='x' ? Math.PI-p.dash.ang : -p.dash.ang;
+          const wx=p.dash.ex, wy=p.dash.ey;
+          p.dash=null; p.state='idle'; p.cd=0; p.chainRefund=false;
+          G.addRing(wx,wy,6,36*G.K,'rgba(159,232,255,.9)',.32);
+          G.addSpark(wx,wy,12,'#9fe8ff',240);
+          G.addSlash(wx,wy,na+Math.PI/2,28*G.K,'#9fe8ff',.2);
+          G.traumaAdd(0.12);
+          G.passivePop('ricochet', wx, wy, '반동');
+          if (FB.Audio) FB.Audio.sfx('reflect',{pitch:2});
+          G.doDash(na, 0.62, true);
+          return;
+        }
         p.state='idle';
         p.cd = p.chainRefund ? 0 : D.dash.cd*(G.has('cool')?0.7:1);
         p.chainRefund = false;
@@ -750,21 +827,34 @@ window.FB = window.FB || {};
     G.updateBullets(dt);
     G.updateFx(dtReal);
 
-    // spawn queue
+    // spawn queue (reinforcements open a portal first, then rise from the same spot)
     for (let i=G.spawnQueue.length-1;i>=0;i--){
       const q=G.spawnQueue[i];
+      if (q.reinforce && !q.warned && G.roomTime >= q.at - D.reinforce.warn) G.openPortals(q);
       if (G.roomTime>=q.at){
         let fi = 0;
         for (const f of q.foes){
-          const pos=G.spawnPos(140*G.K);
-          // intro room: first wave straight ahead
-          let x=pos.x,y=pos.y;
-          if (G.run.zone===0&&G.run.room===0&&G.roomTime<1&&q.foes.length===2){
-            x=G.player.x + (fi===0? -56: 60)*G.K;
-            y=G.player.y - (fi===0? 150: 178)*G.K;
+          let x,y;
+          if (q.pos && q.pos[fi]){ x=q.pos[fi].x; y=q.pos[fi].y; }
+          else {
+            const pos=G.spawnPos(140*G.K);
+            x=pos.x; y=pos.y;
+            // intro room: first wave straight ahead
+            if (G.run.zone===0&&G.run.room===0&&G.roomTime<1&&q.foes.length===2){
+              x=G.player.x + (fi===0? -56: 60)*G.K;
+              y=G.player.y - (fi===0? 150: 178)*G.K;
+            }
           }
-          G.spawnEnemy(f,x,y,{elite:q.elite});
+          const e=G.spawnEnemy(f,x,y,{elite:q.elite});
+          if (e && q.reinforce) e.spawnT=0.16;
           fi++;
+        }
+        if (q.reinforce){
+          for (const pos of (q.pos||[])){
+            G.addRing(pos.x,pos.y,6,34*G.K,D.reinforce.col,.36);
+            G.addSpark(pos.x,pos.y,10,D.reinforce.col,160);
+          }
+          G.portals = G.portals.filter(pt=>pt.src!==q);
         }
         G.spawnQueue.splice(i,1);
       }
@@ -788,6 +878,10 @@ window.FB = window.FB || {};
     for (let i=G.afters.length-1;i>=0;i--){ const q=G.afters[i]; q.t+=dt; if(q.t>=q.dur) G.afters.splice(i,1); }
     for (let i=G.rings.length-1;i>=0;i--){ const q=G.rings[i]; q.t+=dt; if(q.t>=q.dur) G.rings.splice(i,1); }
     for (let i=G.bolts.length-1;i>=0;i--){ const q=G.bolts[i]; q.t+=dt; if(q.t>=q.dur) G.bolts.splice(i,1); }
+    for (let i=G.portals.length-1;i>=0;i--){ const q=G.portals[i]; q.t+=dt; if(q.t>=q.dur+0.15) G.portals.splice(i,1); }
+    for (let i=G.pops.length-1;i>=0;i--){ const q=G.pops[i]; q.t+=dt; q.y-=20*dt; if(q.t>=q.dur) G.pops.splice(i,1); }
+    for (let i=G.arcs.length-1;i>=0;i--){ const q=G.arcs[i]; q.t+=dt; if(q.t>=q.dur) G.arcs.splice(i,1); }
+    if (G.rageBanner){ G.rageBanner.t+=dt; if (G.rageBanner.t>=G.rageBanner.dur) G.rageBanner=null; }
   };
 
   // ---------- enemies ----------
@@ -804,7 +898,8 @@ window.FB = window.FB || {};
       e.x += e.kb.x*dtReal; e.y += e.kb.y*dtReal;
       const dx=p.x-e.x, dy=p.y-e.y, dist=Math.hypot(dx,dy)||1;
       const ang=Math.atan2(dy,dx);
-      if (e.type!=='turret' && e.state!=='wind' && e.state!=='strike') e.face += angDiff(ang,e.face)*Math.min(1,dt*6);
+      const turn = e.type==='shield' ? 2.4 : 6;
+      if (e.type!=='turret' && e.state!=='wind' && e.state!=='strike') e.face += angDiff(ang,e.face)*Math.min(1,dt*turn);
       switch(e.type){
         case 'ronin': {
           if (e.state==='wind'){ e.st-=dt; if (e.st<=0){ e.state='strike'; e.st=0.14; e.didHit=false; } }
@@ -930,30 +1025,63 @@ window.FB = window.FB || {};
   };
 
   // ---------- bosses ----------
+  G.enterRage = function(b){
+    if (b.phase>=2) return;
+    b.phase = 2;
+    b.rageT = 1.6;
+    G.flashW = Math.max(G.flashW, D.rage.flash);
+    G.slowT = Math.max(G.slowT, 0.5);
+    G.hitstopAdd(90);
+    G.traumaAdd(0.5);
+    G.rageBanner = {t:0, dur:1.7, name:b.def.name, title:'격노 — 붉은 오라' };
+    G.addRing(b.x,b.y,b.r*0.5,b.r*4.4,'rgba(255,59,78,.9)',.62);
+    G.addRing(b.x,b.y,b.r*0.3,b.r*2.6,'rgba(255,210,87,.9)',.42);
+    G.addSpark(b.x,b.y,26,'#ff6b7a',300);
+    if (FB.Audio) FB.Audio.sfx('boss_rage');
+  };
+
   G.updateBoss = function(b, dt, dtReal){
     const p=G.player;
     const dx=p.x-b.x, dy=p.y-b.y, dist=Math.hypot(dx,dy)||1;
     const ang=Math.atan2(dy,dx);
     if (b.spawnT>0) return;
+    if (b.rageT>0) b.rageT -= dtReal;
+
+    // 체력 50% 이하 — 오라와 함께 패턴이 한 단계 빨라진다(모든 보스 공통)
+    if (b.phase===1 && b.hp<=b.maxHp*0.5){
+      G.enterRage(b);
+      b.state='recover'; b.st=0.8; b.atk=0.2; b.charging=false;
+      return;
+    }
+
     b.atk -= dt;
     const enraged = b.phase===2;
+    const RM = enraged ? D.rage.recoilMul : 1;
     const spd = (b.id==='oni'? 74: 58)*G.K*(enraged?1.3:1);
+    const RG = enraged ? {rage:true} : null;
 
     if (b.state==='recover'){
       b.st-=dt;
       b.face += angDiff(ang,b.face)*Math.min(1,dt*2);
-      if (b.st<=0){ b.state='idle'; b.atk = (enraged?0.35:0.7); }
+      if (b.st<=0){ b.state='idle'; b.atk = (enraged?0.34:0.7); }
       return;
     }
     if (b.state==='charge'){
       b.st-=dt;
-      if (!b.charging){ if (b.st<=0){ b.charging=true; b.st=0.46; b.cx=b.x; b.cy=b.y; b.cang=b.tele; } }
+      if (!b.charging){ if (b.st<=0){ b.charging=true; b.st=0.46*(enraged?0.84:1); b.cx=b.x; b.cy=b.y; b.cang=b.tele; } }
       else {
-        b.x += Math.cos(b.cang)*980*G.K*dt; b.y += Math.sin(b.cang)*980*G.K*dt;
+        const cs = (enraged?1150:980)*G.K;
+        b.x += Math.cos(b.cang)*cs*dt; b.y += Math.sin(b.cang)*cs*dt;
         if (Math.hypot(p.x-b.x,p.y-b.y) < b.r+p.r+6) G.hurtPlayer(1);
+        if (enraged && Math.random()<0.6) G.addSpark(b.x,b.y,1,'#ff6b7a',30);
         if (b.st<=0 || b.x<=G.arena.x+b.r||b.x>=G.arena.x+G.arena.w-b.r||b.y<=G.arena.y+b.r||b.y>=G.arena.y+G.arena.h-b.r){
-          b.state='recover'; b.st=1.0; b.charging=false;
+          b.state='recover'; b.st=(enraged?0.72:1.0); b.charging=false;
           G.traumaAdd(0.3); G.addRing(b.x,b.y,10,70*G.K,'rgba(255,60,80,.8)',.3);
+          if (enraged){
+            // 돌진 뒤 검기 부채 — 일섬으로 가르면 반사된다
+            for (let i=-2;i<=2;i++) G.fire(b.x,b.y,b.cang+i*0.22,260*G.K,7*G.K,1,{col:'#ff3b4e', rage:true});
+            G.addRing(b.x,b.y,8,54*G.K,'rgba(255,59,78,.8)',.3);
+          }
           if (FB.Audio) FB.Audio.sfx('explode');
         }
       }
@@ -964,12 +1092,12 @@ window.FB = window.FB || {};
       if (b.st<=0){
         b.slashN--;
         // slash arc
-        G.addSlash(b.x+Math.cos(b.face)*b.r, b.y+Math.sin(b.face)*b.r, b.face, b.r*3.2, '#ff6b7a', .26);
+        G.addSlash(b.x+Math.cos(b.face)*b.r, b.y+Math.sin(b.face)*b.r, b.face, b.r*3.2, enraged?'#ff3b4e':'#ff6b7a', .26);
         G.traumaAdd(0.22);
         const pa = Math.abs(angDiff(Math.atan2(p.y-b.y,p.x-b.x), b.face));
         if (dist < b.r*3.0 && pa<0.95) G.hurtPlayer(1);
         if (FB.Audio) FB.Audio.sfx('slash');
-        if (b.slashN>0){ b.st=0.28; } else { b.state='recover'; b.st=0.85; }
+        if (b.slashN>0){ b.st=0.28*(enraged?0.74:1); } else { b.state='recover'; b.st=0.85*RM; }
       }
       return;
     }
@@ -978,9 +1106,10 @@ window.FB = window.FB || {};
       if (b.st<=0){
         b.fanN--;
         const base = Math.atan2(p.y-b.y,p.x-b.x);
-        for (let i=-3;i<=3;i++) G.fire(b.x,b.y,base+i*0.17,225*G.K,6.5*G.K,1,{col:'#ff54d6'});
+        const cnt = enraged?4:3;
+        for (let i=-cnt;i<=cnt;i++) G.fire(b.x,b.y,base+i*0.17,225*G.K*(enraged?D.rage.bulletMul:1),6.5*G.K,1,{col:'#ff54d6', rage:enraged});
         if (FB.Audio) FB.Audio.sfx('warn');
-        if (b.fanN>0){ b.st=0.4; } else { b.state='recover'; b.st=0.9; }
+        if (b.fanN>0){ b.st=0.4*RM; } else { b.state='recover'; b.st=0.9*RM; }
       }
       return;
     }
@@ -988,10 +1117,10 @@ window.FB = window.FB || {};
       b.st-=dt;
       if (b.st<=0){
         if (b.ringN>0){ b.ringN--;
-          G.rings.push({x:b.x,y:b.y,r0:b.r,r1:b.r*9,col:'rgba(255,84,214,.9)',t:0,dur:0.85,dmg:true,src:b});
+          G.rings.push({x:b.x,y:b.y,r0:b.r,r1:b.r*9,col:'rgba(255,84,214,.9)',t:0,dur:enraged?0.72:0.85,dmg:true,src:b});
           if (FB.Audio) FB.Audio.sfx('explode');
-          b.st=0.5;
-        } else { b.state='recover'; b.st=0.95; }
+          b.st=0.5*RM;
+        } else { b.state='recover'; b.st=0.95*RM; }
       }
       return;
     }
@@ -999,35 +1128,49 @@ window.FB = window.FB || {};
       b.st-=dt;
       if (b.st<=0){
         b.waveN--;
-        const a = b.id==='saint' && b.phase===2 ? ang : Math.atan2(p.y-b.y,p.x-b.x);
-        for (let k=0;k<(b.phase===2?3:1);k++){
-          G.fire(b.x+Math.cos(a+k*0.5)*b.r, b.y+Math.sin(a+k*0.5)*b.r, a+k*0.5, 330*G.K, 11*G.K, 1, {col:'#ffd257'});
+        const a = enraged ? ang : Math.atan2(p.y-b.y,p.x-b.x);
+        const n = enraged?3:1;
+        for (let k=0;k<n;k++){
+          G.fire(b.x+Math.cos(a+k*0.5)*b.r, b.y+Math.sin(a+k*0.5)*b.r, a+k*0.5, 330*G.K*(enraged?D.rage.bulletMul:1), 11*G.K, 1, {col:'#ffd257', rage:enraged});
         }
         if (FB.Audio) FB.Audio.sfx('slash');
-        if (b.waveN>0){ b.st=0.34; } else { b.state='recover'; b.st=0.8; }
+        if (b.waveN>0){ b.st=0.34*RM; } else { b.state='recover'; b.st=0.8*RM; }
       }
       return;
     }
     if (b.state==='radial'){
       b.st-=dt;
       if (b.st<=0){
-        const n = b.phase===2?14:10;
+        const n = enraged?16:10;
         const off = b.angle;
-        for (let i=0;i<n;i++) G.fire(b.x,b.y,off+i*TAU/n,150*G.K,7*G.K,1,{col:'#ffd257'});
-        b.angle += 0.3;
-        b.state='recover'; b.st=0.9;
+        for (let i=0;i<n;i++) G.fire(b.x,b.y,off+i*TAU/n,150*G.K*(enraged?D.rage.bulletMul:1),7*G.K,1,{col:'#ffd257', rage:enraged});
+        b.angle += enraged?0.42:0.3;
+        b.state='recover'; b.st=0.9*RM;
         if (FB.Audio) FB.Audio.sfx('warn');
+      }
+      return;
+    }
+    if (b.state==='spiral'){
+      b.st-=dt;
+      if (b.st<=0){
+        b.spiralN--;
+        const n = 8, off = b.angle;
+        for (let i=0;i<n;i++) G.fire(b.x,b.y,off+i*TAU/n,190*G.K,6.2*G.K,1,{col:'#ff54d6', rage:true});
+        b.angle += 0.44;
+        if (FB.Audio) FB.Audio.sfx('warn');
+        if (b.spiralN>0) b.st=0.22; else { b.state='recover'; b.st=0.7; }
       }
       return;
     }
     if (b.state==='clones'){
       b.st-=dt;
       if (b.st<=0){
-        b.state='recover'; b.st=0.8;
-        for (const s of [-1,1]){
+        b.state='recover'; b.st=0.8*RM;
+        const offs = enraged ? [-1,0,1] : [-1,1];
+        for (const s of offs){
           const cx=b.x+Math.cos(ang+Math.PI/2)*140*G.K*s, cy=b.y+Math.sin(ang+Math.PI/2)*140*G.K*s;
           G.addRing(cx,cy,6,30*G.K,'rgba(255,210,87,.8)',.35);
-          G.fire(cx,cy,Math.atan2(p.y-cy,p.x-cx),520*G.K,9*G.K,1,{col:'#ffd257'});
+          G.fire(cx,cy,Math.atan2(p.y-cy,p.x-cx),520*G.K*(enraged?1.08:1),9*G.K,1,{col:'#ffd257', rage:enraged});
         }
         if (FB.Audio) FB.Audio.sfx('reflect');
       }
@@ -1035,7 +1178,7 @@ window.FB = window.FB || {};
     }
     if (b.state==='summon'){
       b.st-=dt;
-      if (b.st<=0){ b.state='recover'; b.st=0.8; }
+      if (b.st<=0){ b.state='recover'; b.st=0.8*RM; }
       return;
     }
 
@@ -1050,22 +1193,22 @@ window.FB = window.FB || {};
           G.addText(b.x,b.y-b.r-14,'소환','#ff6b7a',14);
           return;
         }
-        if (Math.random()<0.55){ b.state='charge'; b.st=0.78; b.charging=false; b.tele=Math.atan2(p.y-b.y,p.x-b.x); }
-        else { b.state='teleslash'; b.st=0.45; b.slashN=3; }
+        if (Math.random()<(enraged?0.6:0.55)){ b.state='charge'; b.st=(enraged?0.58:0.78); b.charging=false; b.tele=Math.atan2(p.y-b.y,p.x-b.x); }
+        else { b.state='teleslash'; b.st=(enraged?0.36:0.45); b.slashN=enraged?4:3; }
       } else if (b.id==='spider'){
         if (!b.sum && b.hp<b.maxHp*0.5){ b.sum=true; const pos=G.spawnPos(120*G.K); G.spawnEnemy('drone',pos.x,pos.y,{}); }
         const r=Math.random();
-        if (r<0.42){ b.state='fan'; b.st=0.55; b.fanN=3; }
-        else if (r<0.78){ b.state='ring'; b.st=0.6; b.ringN=2; b.x=G.cx(); b.y=G.cy(); }
-        else { b.state='fan'; b.st=0.4; b.fanN=2; }
+        if (enraged && r<0.3){ b.state='spiral'; b.st=0.28; b.spiralN=4; b.angle=rand(0,TAU); }
+        else if (r<0.42){ b.state='fan'; b.st=(enraged?0.4:0.55); b.fanN=enraged?4:3; }
+        else if (r<0.78){ b.state='ring'; b.st=(enraged?0.46:0.6); b.ringN=enraged?3:2; b.x=G.cx(); b.y=G.cy(); }
+        else { b.state='fan'; b.st=(enraged?0.3:0.4); b.fanN=2; }
       } else {
-        if (b.hp<b.maxHp*0.5 && b.phase===1){ b.phase=2; b.state='recover'; b.st=1.1; G.flashW=0.5; G.traumaAdd(0.4);
-          G.addText(b.x,b.y-b.r-16,'2페이즈','#ffd257',16); if (FB.Audio) FB.Audio.sfx('boss_in'); return; }
         const r=Math.random();
-        if (r<0.34){ b.state='wave'; b.st=0.5; b.waveN=3; }
-        else if (r<0.62){ b.state='radial'; b.st=0.65; }
-        else if (r<0.85){ b.state='clones'; b.st=0.5; }
-        else { b.state='wave'; b.st=0.35; b.waveN=2; }
+        if (enraged && r<0.24){ b.state='radial'; b.st=0.4; b.angle=rand(0,TAU); }
+        else if (r<0.42){ b.state='wave'; b.st=(enraged?0.34:0.5); b.waveN=enraged?4:3; }
+        else if (r<0.66){ b.state='radial'; b.st=(enraged?0.46:0.65); }
+        else if (r<0.87){ b.state='clones'; b.st=(enraged?0.38:0.5); }
+        else { b.state='wave'; b.st=0.3; b.waveN=2; }
       }
     }
   };
@@ -1089,6 +1232,11 @@ window.FB = window.FB || {};
         }
       }
       b.x += b.vx*dt*sp; b.y += b.vy*dt*sp;
+      if (b.kind==='ally' && (b.pierce>0 || b.homing || b.rageHit)){
+        if (!b.trail) b.trail=[];
+        b.trail.push({x:b.x,y:b.y});
+        if (b.trail.length>10) b.trail.shift();
+      }
       // out of arena
       const a=G.arena;
       if (b.x<a.x-40||b.x>a.x+a.w+40||b.y<a.y-40||b.y>a.y+a.h+40) b.life=0;
@@ -1105,6 +1253,11 @@ window.FB = window.FB || {};
           if (Math.hypot(b.x-e.x,b.y-e.y) < b.r+e.r*0.95){
             b.hits[key]=1;
             G.hitEnemy(e,b.dmg,{src:'bullet',ang:Math.atan2(b.vy,b.vx)});
+            if (b.rageHit && e.boss && !b.bossHitText){
+              b.bossHitText=true; G.hitstopAdd(26);
+              if (G.t-(G._rageHitTxtT||-9) > 0.2){ G._rageHitTxtT=G.t; G.addText(e.x, e.y-e.r-16, '격노 반사 명중', '#ffd257', 12); }
+              G.addSpark(e.x,e.y,10,'#fff2c8',240);
+            }
             if (b.pierce>0){ b.pierce--; } else { b.life=0; break; }
           }
         }

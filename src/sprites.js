@@ -521,22 +521,41 @@ window.FB = window.FB || {};
     ctx.restore();
   };
 
-  // ---------- icons (pixel grids) ----------
+  // ---------- icons (16x16 pixel grids, auto outline) ----------
   const iconCache = {};
   S.iconCanvas = function(id, size){
     const key = id+'_'+size;
     if (iconCache[key]) return iconCache[key];
     const d = FB.DATA.icons[id] || FB.DATA.icons.blade;
+    const N = 16;
     const c = document.createElement('canvas'); c.width = size; c.height = size;
     const ctx = c.getContext('2d');
     ctx.imageSmoothingEnabled = false;
-    const cell = size/12;
-    const pal = d.p;
-    for (let y=0;y<12;y++) for (let x=0;x<12;x++){
-      const ch = d.g[y][x];
+    const cell = size/N;
+    const fill = (x,y,col)=>{ ctx.fillStyle=col; ctx.fillRect(Math.floor(x*cell), Math.floor(y*cell), Math.ceil(cell), Math.ceil(cell)); };
+    // soft aura bed so the dot art sits on a lit tile
+    const glow = ctx.createRadialGradient(size/2,size/2,0,size/2,size/2,size*0.52);
+    glow.addColorStop(0, (d.p[1]||'#5fe8ff')+'4d');
+    glow.addColorStop(0.62,(d.p[0]||'#5fe8ff')+'1f');
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0,0,size,size);
+    const grid = d.g;
+    // 1px dark outline around every filled cluster
+    for (let y=0;y<N;y++) for (let x=0;x<N;x++){
+      if (grid[y][x] !== '.') continue;
+      let near = false;
+      for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){
+        const nx=x+dx, ny=y+dy;
+        if (nx<0||ny<0||nx>=N||ny>=N) continue;
+        if (grid[ny][nx] !== '.'){ near = true; break; }
+      }
+      if (near) fill(x,y,'#05090f');
+    }
+    for (let y=0;y<N;y++) for (let x=0;x<N;x++){
+      const ch = grid[y][x];
       if (ch === '.') continue;
-      ctx.fillStyle = (ch==='4') ? '#060a12' : pal[Math.min(pal.length-1, parseInt(ch)-1)];
-      ctx.fillRect(Math.floor(x*cell), Math.floor(y*cell), Math.ceil(cell), Math.ceil(cell));
+      const pi = parseInt(ch)-1;
+      fill(x,y, d.p[Math.max(0,Math.min(d.p.length-1, pi))]);
     }
     iconCache[key] = c;
     return c;

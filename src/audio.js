@@ -115,6 +115,17 @@ window.FB = window.FB || {};
         noise(t, .7, .18, 180);
         break; }
       case 'warn': osc('square', 520, t, .09, .07, A.sfxBus, 700, 2400); break;
+      case 'portal': {
+        osc('sine', 210, t, .55, .09, A.sfxBus, 620);
+        osc('triangle', 105, t, .45, .06, A.sfxBus, 315);
+        noise(t, .38, .07, 1100);
+        break; }
+      case 'boss_rage': {
+        osc('sawtooth', 92, t, .85, .28, A.sfxBus, 44);
+        osc('sine', 54, t, .95, .32, A.sfxBus, 30);
+        osc('square', 180, t, .35, .07, A.sfxBus, 60, 900);
+        noise(t, .7, .20, 320);
+        break; }
       case 'teleport': {
         osc('sine', 900, t, .18, .10, A.sfxBus, 180);
         noise(t, .18, .10, 2600);
@@ -130,15 +141,28 @@ window.FB = window.FB || {};
   };
 
   // ---- BGM ----
+  // ---- BGM: A-B 32스텝 (16스텝 반복감을 줄이기 위해 B에서 조를 옮긴다) ----
   const MOODS = {
-    dojo:{ bpm:92, root:0, bass:[0,0,3,0, 0,0,5,0, 0,0,3,0, 7,5,3,0], arp:[0,2,4,5,4,2, 3,5,7,5,4,2, 0,2,4,7],
-      hat:'x.x.x.x.', kick:'x...x..x', snare:'....x...', pad:true },
-    roof:{ bpm:118, root:2, bass:[0,0,0,5, 0,0,3,3, 0,0,0,5, 7,7,5,3], arp:[0,3,4,6,4,3, 2,4,6,8,6,4, 0,3,4,6,8,6],
-      hat:'x.xxx.x.', kick:'x..x..x.', snare:'....x...', pad:false },
-    summit:{ bpm:80, root:-3, bass:[0,0,0,0, 3,3,3,3, 0,0,0,0, 5,5,3,3], arp:[0,4,5,7,9,7, 5,4,2,4,5,7, 0,4,5,9,7,5],
-      hat:'x.....x.', kick:'x.......', snare:'........', pad:true },
-    boss:{ bpm:132, root:1, bass:[0,0,0,0, 0,0,3,0, 0,0,0,0, 5,5,3,0], arp:[0,3,5,6,5,3, 2,3,5,8,6,5, 0,3,5,6,8,10],
-      hat:'xxxxxxxx', kick:'x..x.xx.', snare:'..x...x.', pad:true }
+    dojo:{ bpm:92, root:0, pad:true,
+      A:{ bass:[0,0,3,0, 0,0,5,0], arp:[0,2,4,7,5,4,2,0],
+          hat:'x.x.x.x.', kick:'x...x..x', snare:'....x...', pad:[0,4] },
+      B:{ rootShift:3, bass:[0,0,3,3, 0,0,5,7], arp:[0,3,5,7,5,3,2,0],
+          hat:'x.xxx.x.', kick:'x..x..x.', snare:'....x...', pad:[0,3] } },
+    roof:{ bpm:118, root:2, pad:false,
+      A:{ bass:[0,0,0,5, 0,0,3,3], arp:[0,3,4,6,4,3,2,4],
+          hat:'x.xxx.x.', kick:'x..x..x.', snare:'....x...', pad:[0,4] },
+      B:{ rootShift:5, bass:[0,0,5,5, 3,3,7,7], arp:[0,4,6,8,6,4,5,7],
+          hat:'x.xx.xx.', kick:'x...x.xx', snare:'..x...x.', pad:[0,4] } },
+    summit:{ bpm:80, root:-3, pad:true,
+      A:{ bass:[0,0,0,0, 3,3,3,3], arp:[0,4,5,7,9,7,5,4],
+          hat:'x.....x.', kick:'x.......', snare:'........', pad:[0,4] },
+      B:{ rootShift:4, bass:[0,0,5,5, 3,3,7,7], arp:[0,4,7,9,7,4,5,7],
+          hat:'x.....x.', kick:'x.......', snare:'....x...', pad:[0,3] } },
+    boss:{ bpm:132, root:1, pad:true,
+      A:{ bass:[0,0,0,0, 0,0,3,0], arp:[0,3,5,6,5,3,2,5],
+          hat:'xxxxxxxx', kick:'x..x.xx.', snare:'..x...x.', pad:[0,4] },
+      B:{ rootShift:3, bass:[0,0,5,5, 3,3,7,7], arp:[0,5,6,8,6,5,7,10],
+          hat:'xxxxxxx.', kick:'x..x.xx.', snare:'..x..x.x', pad:[0,3] } }
   };
 
   const A_MINOR = [0,2,3,5,7,8,10];
@@ -170,27 +194,34 @@ window.FB = window.FB || {};
     const m = A._m; if (!m) return;
     const spb = 60/m.bpm/4; // 16th
     while (A._next < now() + 0.14){
-      const t = A._next, s = A._step;
+      const t = A._next;
+      const pos = A._step % 32;
+      const st = pos % 16;
+      const S = pos >= 16 ? m.B : m.A;
+      const root = m.root + (S.rootShift||0);
       // bass every 2 steps
-      if (s % 2 === 0){
-        const bi = Math.floor(s/2) % m.bass.length;
-        osc('sawtooth', freqOf(m.root-12, m.bass[bi])*0.5, t, spb*1.7, .12, A.bgmBus, null, 420);
+      if (st % 2 === 0){
+        const bi = Math.floor(st/2) % S.bass.length;
+        osc('sawtooth', freqOf(root-12, S.bass[bi])*0.5, t, spb*1.7, .12, A.bgmBus, null, 420);
       }
       // arp
-      if (s % 2 === 1 || (m.bpm > 100)){
-        const ai = s % m.arp.length;
-        const f = freqOf(m.root+12, m.arp[ai]);
+      if (st % 2 === 1 || (m.bpm > 100)){
+        const ai = st % S.arp.length;
+        const f = freqOf(root+12, S.arp[ai]);
         osc('triangle', f, t, spb*1.2, .062, A.bgmBus, null, 2600);
       }
-      // pad
-      if (m.pad && s % 16 === 0){
-        osc('sine', freqOf(m.root, 0), t, spb*9, .05, A.bgmBus);
-        osc('sine', freqOf(m.root, 4), t, spb*9, .035, A.bgmBus);
+      // pad at each section head
+      if (m.pad && st === 0){
+        const chord = S.pad || [0,4];
+        osc('sine', freqOf(root, chord[0]), t, spb*7, .05, A.bgmBus);
+        osc('sine', freqOf(root, chord[1]), t, spb*7, .035, A.bgmBus);
       }
       // drums
-      if (m.kick[s % 8] === 'x'){ osc('sine', 115, t, .16, .19, A.bgmBus, 42); }
-      if (m.snare[s % 8] === 'x'){ noise(t, .09, .075, 1400, A.bgmBus); }
-      if (m.hat[s % 8] === 'x'){ noise(t, .03, .028, 6000, A.bgmBus); }
+      if (S.kick[st % 8] === 'x'){ osc('sine', 115, t, .16, .19, A.bgmBus, 42); }
+      if (S.snare[st % 8] === 'x'){ noise(t, .09, .075, 1400, A.bgmBus); }
+      if (S.hat[st % 8] === 'x'){ noise(t, .03, .028, 6000, A.bgmBus); }
+      // B 마디 끝 필 (빠른 곡만)
+      if (pos >= 30 && m.bpm > 100){ noise(t, .05, .045, 2400, A.bgmBus); }
       A._step++; A._next += spb;
     }
   };
