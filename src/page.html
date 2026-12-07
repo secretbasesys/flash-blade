@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#05060b">
+<meta name="description" content="일섬 블레이드 — 드래그하고 떼면 참격이 터지는 원터치 일섬 액션 로그라이트">
+<title>일섬 블레이드 · FLASH BLADE</title>
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+
+  <div class="screen" id="scrTitle">
+    <div class="titleArt" id="titleArt"></div>
+    <div class="titleIn">
+      <div class="logo">
+        <div class="logoJp">一閃</div>
+        <h1>일섬 블레이드</h1>
+        <div class="logoEn">FLASH BLADE</div>
+      </div>
+      <div class="titleMenu">
+        <button class="btn primary" id="btnNew">새로 베기</button>
+        <button class="btn" id="btnCont" hidden>이어하기 <span class="sub" id="contSub"></span></button>
+        <div class="row2">
+          <button class="btn small" id="btnEndless">무한 도장</button>
+          <button class="btn small" id="btnCodex">도감</button>
+          <button class="btn small" id="btnSet">설정</button>
+        </div>
+      </div>
+      <div class="titleFoot">
+        <span id="titleRec">최고 기록 없음</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="scrUpgrade">
+    <div class="upHead">
+      <div class="upKicker" id="upKicker">방을 쓸었다</div>
+      <h2>검기를 고른다</h2>
+    </div>
+    <div class="cards" id="upCards"></div>
+    <div class="upFoot"><span id="upHint">하나를 탭하면 다음 방으로</span><span id="upOwned"></span></div>
+  </div>
+
+  <div class="screen" id="scrPause">
+    <div class="modal">
+      <h2>일시정지</h2>
+      <div class="statLine" id="pauseStat"></div>
+      <div class="menuList">
+        <button class="btn primary" id="btnResume">계속</button>
+        <button class="btn" id="btnMute2">소리 <span class="sub" id="muteSub2">켜짐</span></button>
+        <button class="btn" id="btnShake">화면 흔들림 <span class="sub" id="shakeSub">켜짐</span></button>
+        <button class="btn ghost" id="btnQuit">도장 떠나기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="scrCodex">
+    <div class="codexHead">
+      <h2>도감</h2>
+      <button class="xBtn" id="btnCodexClose">✕</button>
+    </div>
+    <div class="tabs" id="codexTabs">
+      <button class="tab on" data-tab="foe">적</button>
+      <button class="tab" data-tab="up">검기</button>
+      <button class="tab" data-tab="ach">업적</button>
+    </div>
+    <div class="codexBody" id="codexBody"></div>
+  </div>
+
+  <div class="screen" id="scrSet">
+    <div class="modal">
+      <h2>설정</h2>
+      <div class="menuList">
+        <button class="btn" id="btnMute">소리 <span class="sub" id="muteSub">켜짐</span></button>
+        <button class="btn" id="btnShake2">화면 흔들림 <span class="sub" id="shakeSub2">켜짐</span></button>
+        <button class="btn ghost" id="btnReset">기록 지우기</button>
+        <button class="btn primary" id="btnSetClose">닫기</button>
+      </div>
+      <div class="setNote">드래그로 조준, 떼면 일섬.<br>벨 수록 · v<span id="setVer">1.0.0</span></div>
+    </div>
+  </div>
+
+  <div class="screen" id="scrResult">
+    <div class="modal wide">
+      <div class="resKicker" id="resKicker">도장을 떠난다</div>
+      <h2 id="resTitle">패배</h2>
+      <div class="resGrid" id="resGrid"></div>
+      <div class="resAch" id="resAch"></div>
+      <div class="menuList rowBtns">
+        <button class="btn primary" id="btnAgain">다시 베기</button>
+        <button class="btn" id="btnHome">타이틀</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastWrap"></div>
+  <div class="zoneBanner" id="zoneBanner"><div class="zbNum"></div><div class="zbName"></div><div class="zbSub"></div></div>
+</div>
+<script src="src/data.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/sprites.js"></script>
+<script src="src/game.js"></script>
+<script src="src/render.js"></script>
+<script src="src/ui.js"></script>
+</body>
+</html>

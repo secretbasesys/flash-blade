@@ -1,0 +1,154 @@
+@font-face{font-family:'Galmuri11';src:url("Galmuri11.woff2") format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Galmuri11';src:url("Galmuri11-Bold.woff2") format('woff2');font-weight:700;font-display:swap}
+
+:root{
+  --bg:#05060b; --ink:#e9f2ff; --dim:#8fa0bd; --cyan:#5fe8ff; --gold:#ffd257;
+  --red:#ff4d63; --panel:rgba(9,13,24,.92); --line:rgba(120,200,255,.22);
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-l:env(safe-area-inset-left,0px); --safe-r:env(safe-area-inset-right,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+  font-family:'Galmuri11',ui-monospace,monospace;-webkit-text-size-adjust:100%;text-size-adjust:100%;
+  overscroll-behavior:none;touch-action:manipulation}
+#app{position:fixed;inset:0;overflow:hidden;background:#05060b;isolation:isolate}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;
+  image-rendering:pixelated;image-rendering:crisp-edges}
+button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+.screen{position:absolute;inset:0;display:none;flex-direction:column;z-index:20;
+  padding:calc(10px + var(--safe-t)) calc(14px + var(--safe-r)) calc(10px + var(--safe-b)) calc(14px + var(--safe-l))}
+.screen.on{display:flex}
+
+/* ---------- title ---------- */
+#scrTitle{padding:0;justify-content:flex-end;overflow:hidden}
+.titleArt{position:absolute;inset:0;background-image:var(--tart);background-size:cover;background-position:center 38%;
+  filter:saturate(1.05) brightness(.86);transform:scale(1.02)}
+#scrTitle:after{content:'';position:absolute;inset:0;background:
+  linear-gradient(180deg,rgba(4,6,12,.78) 0%,rgba(4,6,12,.12) 30%,rgba(4,6,12,.72) 62%,rgba(4,6,12,.97) 92%)}
+.titleIn{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:14px;
+  padding:0 18px calc(16px + var(--safe-b))}
+.logo{text-align:center;margin-bottom:2px;filter:drop-shadow(0 4px 14px rgba(0,0,0,.9))}
+.logoJp{font-size:14px;letter-spacing:.6em;color:var(--gold);opacity:.9;margin-left:.6em}
+.logo h1{margin:2px 0 0;font-size:34px;line-height:1.08;letter-spacing:.02em;
+  background:linear-gradient(180deg,#fff 10%,#bfefff 55%,#5fe8ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 0 26px rgba(95,232,255,.25)}
+.logoEn{font-size:10px;letter-spacing:.52em;color:#9fb6d6;margin-top:5px;margin-left:.52em}
+.titleMenu{display:flex;flex-direction:column;gap:8px;width:min(340px,86vw)}
+.row2{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.btn{position:relative;height:48px;border:1px solid var(--line);background:rgba(10,16,30,.82);
+  color:var(--ink);font-size:15px;border-radius:3px;display:flex;align-items:center;justify-content:center;gap:7px;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.5),0 2px 0 rgba(0,0,0,.5);transition:transform .08s,border-color .15s,background .15s}
+.btn:active{transform:translateY(1px);background:rgba(20,32,54,.9)}
+.btn.primary{background:linear-gradient(180deg,#1b3346,#0d1a2a);border-color:rgba(95,232,255,.65);color:#eafcff;
+  box-shadow:inset 0 0 18px rgba(95,232,255,.14),0 0 0 1px rgba(95,232,255,.12),0 2px 0 rgba(0,0,0,.6)}
+.btn.primary:before{content:'';position:absolute;left:10px;right:10px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(95,232,255,.8),transparent)}
+.btn.small{height:42px;font-size:12.5px}
+.btn.ghost{border-color:rgba(255,255,255,.12);color:#a7b6cc;background:rgba(8,10,18,.6)}
+.btn .sub{font-size:10.5px;color:#8ea6c4;margin-left:2px}
+.btn.primary .sub{color:#9fe8ff}
+.titleFoot{font-size:10.5px;color:#8194b0;letter-spacing:.02em;min-height:14px;text-align:center}
+
+/* ---------- upgrade ---------- */
+#scrUpgrade{justify-content:center;gap:12px;background:radial-gradient(120% 80% at 50% 0%,rgba(20,40,70,.55),rgba(3,5,10,.94) 70%)}
+.upHead{text-align:center;margin-top:2px}
+.upKicker{font-size:11px;color:var(--cyan);letter-spacing:.18em}
+.upHead h2{margin:6px 0 0;font-size:21px;letter-spacing:.02em}
+.cards{display:flex;flex-direction:column;gap:9px;width:min(430px,100%);margin:0 auto}
+.card{display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px solid rgba(120,200,255,.2);
+  background:linear-gradient(180deg,rgba(15,23,40,.96),rgba(8,13,24,.96));border-radius:4px;text-align:left;
+  position:relative;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.card:active{transform:translateY(1px)}
+.card:before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--rc,#5fe8ff)}
+.card canvas{width:56px;height:56px;flex:0 0 56px;image-rendering:pixelated;background:rgba(0,0,0,.28);border-radius:2px}
+.card .cName{font-size:15px;font-weight:700;display:flex;align-items:center;gap:6px}
+.card .cDesc{font-size:11.5px;color:#a9bbd4;margin-top:4px;line-height:1.35}
+.card .rar{font-size:9px;color:var(--rc);border:1px solid var(--rc);padding:1px 4px;border-radius:2px;opacity:.9}
+.card .cLv{font-size:10px;color:var(--gold)}
+.upFoot{display:flex;justify-content:space-between;width:min(430px,100%);margin:2px auto 0;font-size:10px;color:#7f92ad}
+
+/* ---------- pause / settings / result ---------- */
+#scrPause,#scrSet,#scrResult{background:rgba(3,5,10,.78)}
+#scrResult{background:radial-gradient(120% 90% at 50% 0%,rgba(20,30,55,.75),rgba(3,5,10,.95))}
+.modal{width:min(360px,100%);margin:auto;background:var(--panel);border:1px solid var(--line);border-radius:4px;
+  padding:18px 16px 14px;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+.modal.wide{width:min(420px,100%)}
+.modal h2{margin:0 0 12px;font-size:20px;text-align:center;letter-spacing:.03em}
+.statLine{font-size:11px;color:#9fb2cd;text-align:center;margin:-4px 0 12px;line-height:1.5}
+.menuList{display:flex;flex-direction:column;gap:8px}
+.rowBtns{flex-direction:row;margin-top:12px}
+.rowBtns .btn{flex:1;height:46px}
+.setNote{margin-top:12px;font-size:10px;color:#7d8ea8;text-align:center;line-height:1.6}
+
+/* ---------- codex ---------- */
+#scrCodex{background:rgba(3,5,10,.97);gap:8px}
+.codexHead{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 0}
+.codexHead h2{margin:0;font-size:20px}
+.xBtn{width:38px;height:38px;border:1px solid var(--line);border-radius:3px;color:#b8c9e2;font-size:15px}
+.tabs{display:flex;gap:6px}
+.tab{flex:1;height:34px;border:1px solid rgba(120,200,255,.16);border-radius:3px;font-size:12.5px;color:#93a6c2;background:rgba(10,14,24,.7)}
+.tab.on{color:#eaf8ff;border-color:rgba(95,232,255,.6);background:rgba(20,40,60,.7)}
+.codexBody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:7px;padding:2px 2px 24px}
+.cxRow{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border:1px solid rgba(120,200,255,.12);
+  background:rgba(10,15,26,.8);border-radius:3px}
+.cxRow.locked{opacity:.42}
+.cxRow canvas{width:46px;height:46px;flex:0 0 46px;image-rendering:pixelated;background:rgba(255,255,255,.03);border-radius:2px}
+.cxRow .cxT{font-size:13px;font-weight:700}
+.cxRow .cxD{font-size:10.5px;color:#9db0ca;margin-top:3px;line-height:1.4}
+.cxRow .cxN{font-size:10px;color:var(--gold)}
+.cxGroup{font-size:11px;color:#7f92ad;letter-spacing:.14em;margin:8px 2px 0}
+.achBar{height:4px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden;margin:4px 0 8px}
+.achBar i{display:block;height:100%;background:linear-gradient(90deg,#5fe8ff,#ffd257)}
+
+/* ---------- result ---------- */
+.resKicker{font-size:11px;color:#8ea6c4;letter-spacing:.16em;text-align:center}
+.resGrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0 8px}
+.resCell{background:rgba(255,255,255,.03);border:1px solid rgba(120,200,255,.12);padding:8px 9px;border-radius:3px}
+.resCell b{display:block;font-size:16px;color:#eaf6ff}
+.resCell span{font-size:10px;color:#8ea6c4}
+.resAch{font-size:10.5px;color:var(--gold);min-height:14px;text-align:center;line-height:1.5}
+#resTitle{margin:6px 0 0;font-size:26px;text-align:center}
+#resTitle.win{color:var(--gold);text-shadow:0 0 22px rgba(255,210,87,.35)}
+
+/* ---------- toast / banner ---------- */
+#toastWrap{position:absolute;left:0;right:0;top:calc(64px + var(--safe-t));z-index:40;display:flex;flex-direction:column;
+  align-items:center;gap:4px;pointer-events:none}
+.toast{font-size:11.5px;padding:5px 10px;background:rgba(6,10,18,.86);border:1px solid rgba(120,200,255,.22);
+  border-radius:2px;color:#d8e8ff;animation:tin .18s ease-out;max-width:92vw;text-align:center}
+.toast.gold{border-color:rgba(255,210,87,.55);color:#ffe9a8}
+.toast.bad{border-color:rgba(255,77,99,.55);color:#ffbcc4}
+@keyframes tin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.zoneBanner{position:absolute;inset:0;z-index:35;display:none;flex-direction:column;align-items:center;justify-content:center;
+  background:linear-gradient(90deg,rgba(2,4,9,0),rgba(2,4,9,.92) 18%,rgba(2,4,9,.92) 82%,rgba(2,4,9,0));pointer-events:none;gap:6px}
+.zoneBanner.on{display:flex;animation:zb .4s ease-out}
+.zoneBanner .zbNum{font-size:11px;letter-spacing:.4em;color:var(--cyan)}
+.zoneBanner .zbName{font-size:26px;font-weight:700;letter-spacing:.04em;text-shadow:0 0 24px rgba(95,232,255,.3)}
+.zoneBanner .zbSub{font-size:10px;letter-spacing:.42em;color:#93a6c2}
+@keyframes zb{from{opacity:0;transform:scaleY(.6)}to{opacity:1;transform:none}}
+.zbRule{width:min(280px,60vw);height:1px;background:linear-gradient(90deg,transparent,rgba(95,232,255,.7),transparent)}
+
+/* landscape / short screens */
+@media (max-height:560px){
+  .logo h1{font-size:26px}.logoJp{font-size:11px}.logoEn{font-size:9px}
+  .btn{height:42px;font-size:14px}.btn.small{height:38px;font-size:12px}
+  .titleIn{gap:8px}.logo{margin:0}
+  .logoJp{display:none}
+  #scrUpgrade{gap:8px}
+  .card{padding:8px 10px}.card canvas{width:46px;height:46px;flex:0 0 46px}
+  .upHead h2{font-size:18px}.upHead{margin:0}
+}
+@media (max-height:430px){
+  .logo h1{font-size:21px}.logoEn{letter-spacing:.4em;font-size:8px}
+  .btn{height:36px;font-size:13px}.btn.small{height:34px;font-size:11px}
+  .titleIn{gap:6px}
+  .titleFoot{display:none}
+  .card{padding:6px 9px}.card canvas{width:40px;height:40px;flex:0 0 40px}
+  .card .cDesc{font-size:10.5px}
+  .upKicker{display:none}
+}
+@media (max-width:344px){
+  .logo h1{font-size:28px}
+  .btn{font-size:14px}
+  .card .cName{font-size:14px}
+  .resGrid{gap:5px}
+}
