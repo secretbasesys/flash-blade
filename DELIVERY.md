@@ -2,7 +2,7 @@
 
 - 날짜: 2026-12-07
 - 저장소: `secretbasesys/flash-blade` (public, main/root) — 커밋 `6f66cc4`
-- 라이브: https://secretbasesys.github.io/flash-blade/ (HTTP 200, 1,408,661 B — 로컬 `index.html`과 SHA-256 동일 `54b222ee…8eb8d8d`)
+- 라이브: https://secretbasesys.github.io/flash-blade/ (HTTP 200, 1,408,687 B — 로컬 `index.html`과 SHA-256 동일 `8c289784…442cab55`)
 - 단일 파일: `/workspace/downloads/flash-blade.html` (동일 바이트)
 - 아케이드 허브: `games.json` flash-blade v1.1.0로 갱신·푸시(`6e889d9`), 라이브 카드 v1.1.0 확인
 

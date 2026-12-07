@@ -189,9 +189,9 @@ window.FB = window.FB || {};
       if (!G.run.upgrades.length){ bd.textContent = '아직 검기 없음'; }
       for (const id of G.run.upgrades){
         const u = D.upById[id]; if (!u) continue;
-        const cv=document.createElement('canvas'); cv.width=28; cv.height=28;
+        const cv=document.createElement('canvas'); cv.width=32; cv.height=32;
         const cx=cv.getContext('2d'); cx.imageSmoothingEnabled=false;
-        cx.drawImage(FB.SPR.iconCanvas(u.icon,32),0,0,28,28);
+        cx.drawImage(FB.SPR.iconCanvas(u.icon,32),0,0,32,32);
         cv.title = u.name + ' — ' + u.desc;
         bd.appendChild(cv);
       }
@@ -251,26 +251,27 @@ window.FB = window.FB || {};
         const got = !!G.meta.codex.foes[f.id];
         const row=document.createElement('div'); row.className='cxRow'+(got?'':' locked');
         const c=iconCanvas((cx)=>{
-          cx.save(); cx.translate(20,20);
+          const S=48;
+          cx.save(); cx.translate(S/2,S/2);
           const im = f.boss && FB.Render.img && FB.Render.img('boss_'+f.id);
           if (f.boss && im && im.complete && im.naturalWidth){
-            const h=40, w=h*im.naturalWidth/im.naturalHeight;
-            cx.drawImage(im,(40-w)/2,0,w,h);
+            const h=S, w=h*im.naturalWidth/im.naturalHeight;
+            cx.drawImage(im,(S-w)/2,-h/2,w,h);
           } else if (f.boss){
-            const fake={id:f.id,def:f.def,r:11,x:0,y:0,face:Math.PI/2,flash:0,tilt:0,phase:1,hp:1,maxHp:1};
-            cx.translate(0,2); cx.scale(.82,.82); FB.SPR.drawBoss(cx,fake,.92,0);
+            const fake={id:f.id,def:f.def,r:12,x:0,y:0,face:Math.PI/2,flash:0,tilt:0,phase:1,hp:1,maxHp:1};
+            cx.translate(0,2); cx.scale(.95,.95); FB.SPR.drawBoss(cx,fake,1.0,0);
           } else {
             const eim = FB.Render.img && FB.Render.img('e_'+f.id);
             if (eim && eim.complete && eim.naturalWidth){
-              const h=40, w=h*eim.naturalWidth/eim.naturalHeight;
-              cx.drawImage(eim,(40-w)/2,0,w,h);
+              const h=S, w=h*eim.naturalWidth/eim.naturalHeight;
+              cx.drawImage(eim,(S-w)/2,-h/2,w,h);
             } else {
               const fake={type:f.id,def:f.def,r:11,x:0,y:0,face:-Math.PI/2,flash:0,tilt:0,stun:0,seed:0,hp:1,maxHp:1};
-              cx.translate(0,2); cx.scale(.8,.8); FB.SPR.drawEnemy(cx,fake,.9,0);
+              cx.translate(0,2); cx.scale(.9,.9); FB.SPR.drawEnemy(cx,fake,.95,0);
             }
           }
           cx.restore();
-        },40);
+        },48);
         row.appendChild(c);
         const d=document.createElement('div');
         d.innerHTML = '<div class="cxT">'+(got?f.def.name:'???')+(f.boss?' <span class="cxN">보스</span>':'')+'</div>'+
@@ -284,7 +285,7 @@ window.FB = window.FB || {};
       for (const u of D.upgrades){
         const got = !!G.meta.codex.ups[u.id];
         const row=document.createElement('div'); row.className='cxRow'+(got?'':' locked');
-        const c=iconCanvas(cx=>{ cx.drawImage(FB.SPR.iconCanvas(u.icon,48),0,0,40,40); },40);
+        const c=iconCanvas(cx=>{ cx.drawImage(FB.SPR.iconCanvas(u.icon,48),0,0,48,48); },48);
         row.appendChild(c);
         const d=document.createElement('div');
         d.innerHTML='<div class="cxT">'+(got?u.name:'???')+' <span class="cxN">'+u.rar+'</span></div>'+
@@ -301,7 +302,7 @@ window.FB = window.FB || {};
       for (const a of D.achievements){
         const on=!!G.meta.ach[a.id];
         const row=document.createElement('div'); row.className='cxRow'+(on?'':' locked');
-        const c=iconCanvas(cx=>{ cx.drawImage(FB.SPR.iconCanvas(a.icon,48),0,0,40,40); },40);
+        const c=iconCanvas(cx=>{ cx.drawImage(FB.SPR.iconCanvas(a.icon,48),0,0,48,48); },48);
         row.appendChild(c);
         const d=document.createElement('div');
         d.innerHTML='<div class="cxT">'+(on?a.name:'???')+'</div><div class="cxD">'+a.desc+'</div>';

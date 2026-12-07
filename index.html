@@ -71,7 +71,7 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
   position:relative;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 .card:active{transform:translateY(1px)}
 .card:before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--rc,#5fe8ff)}
-.card canvas{width:56px;height:56px;flex:0 0 56px;image-rendering:pixelated;background:rgba(0,0,0,.28);border-radius:2px}
+.card canvas{width:64px;height:64px;flex:0 0 64px;image-rendering:pixelated;background:rgba(0,0,0,.28);border-radius:2px}
 .card .cName{font-size:15px;font-weight:700;display:flex;align-items:center;gap:6px}
 .card .cDesc{font-size:11.5px;color:#a9bbd4;margin-top:4px;line-height:1.35}
 .card .rar{font-size:9px;color:var(--rc);border:1px solid var(--rc);padding:1px 4px;border-radius:2px;opacity:.9}
@@ -87,7 +87,7 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 .modal h2{margin:0 0 12px;font-size:20px;text-align:center;letter-spacing:.03em}
 .statLine{font-size:11px;color:#9fb2cd;text-align:center;margin:-4px 0 12px;line-height:1.5}
 .buildRow{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:-6px 0 12px;min-height:20px;font-size:10px;color:#7f92ad}
-.buildRow canvas{width:28px;height:28px;image-rendering:pixelated;background:rgba(0,0,0,.3);border:1px solid rgba(120,200,255,.16);border-radius:2px}
+.buildRow canvas{width:32px;height:32px;image-rendering:pixelated;background:rgba(0,0,0,.3);border:1px solid rgba(120,200,255,.16);border-radius:2px}
 .menuList{display:flex;flex-direction:column;gap:8px}
 .rowBtns{flex-direction:row;margin-top:12px}
 .rowBtns .btn{flex:1;height:46px}
@@ -105,7 +105,7 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 .cxRow{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border:1px solid rgba(120,200,255,.12);
   background:rgba(10,15,26,.8);border-radius:3px}
 .cxRow.locked{opacity:.42}
-.cxRow canvas{width:46px;height:46px;flex:0 0 46px;image-rendering:pixelated;background:rgba(255,255,255,.03);border-radius:2px}
+.cxRow canvas{width:48px;height:48px;flex:0 0 48px;image-rendering:pixelated;background:rgba(255,255,255,.03);border-radius:2px}
 .cxRow .cxT{font-size:13px;font-weight:700}
 .cxRow .cxD{font-size:10.5px;color:#9db0ca;margin-top:3px;line-height:1.4}
 .cxRow .cxN{font-size:10px;color:var(--gold)}
@@ -147,7 +147,7 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
   .titleIn{gap:8px}.logo{margin:0}
   .logoJp{display:none}
   #scrUpgrade{gap:8px}
-  .card{padding:8px 10px}.card canvas{width:46px;height:46px;flex:0 0 46px}
+  .card{padding:8px 10px}.card canvas{width:48px;height:48px;flex:0 0 48px}
   .upHead h2{font-size:18px}.upHead{margin:0}
 }
 @media (max-height:430px){
@@ -155,7 +155,7 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
   .btn{height:36px;font-size:13px}.btn.small{height:34px;font-size:11px}
   .titleIn{gap:6px}
   .titleFoot{display:none}
-  .card{padding:6px 9px}.card canvas{width:40px;height:40px;flex:0 0 40px}
+  .card{padding:6px 9px}.card canvas{width:48px;height:48px;flex:0 0 48px}
   .card .cDesc{font-size:10.5px}
   .upKicker{display:none}
 }
@@ -3176,10 +3176,10 @@ window.FB = window.FB || {};
     for (const q of G.pops){
       const u = q.t/q.dur;
       const a = Math.max(0,1-u) * Math.min(1, q.t/0.12);
-      const sz = 20*Math.min(1.25, G.K+0.25);
+      const sz = 32;
       ctx.save();
       ctx.globalAlpha = a;
-      if (FB.SPR.iconCanvas) ctx.drawImage(FB.SPR.iconCanvas(q.id,32), q.x-sz/2, q.y-sz, sz, sz);
+      if (FB.SPR.iconCanvas) ctx.drawImage(FB.SPR.iconCanvas(q.id,32), Math.round(q.x-sz/2), Math.round(q.y-sz), sz, sz);
       ctx.font='700 '+Math.round(9*Math.min(1.35,G.K+0.35))+'px Galmuri11, monospace';
       ctx.textAlign='center';
       ctx.fillStyle='rgba(0,0,0,.7)'; ctx.fillText(q.label, q.x+1, q.y+9);
@@ -3909,9 +3909,9 @@ window.FB = window.FB || {};
       if (!G.run.upgrades.length){ bd.textContent = '아직 검기 없음'; }
       for (const id of G.run.upgrades){
         const u = D.upById[id]; if (!u) continue;
-        const cv=document.createElement('canvas'); cv.width=28; cv.height=28;
+        const cv=document.createElement('canvas'); cv.width=32; cv.height=32;
         const cx=cv.getContext('2d'); cx.imageSmoothingEnabled=false;
-        cx.drawImage(FB.SPR.iconCanvas(u.icon,32),0,0,28,28);
+        cx.drawImage(FB.SPR.iconCanvas(u.icon,32),0,0,32,32);
         cv.title = u.name + ' — ' + u.desc;
         bd.appendChild(cv);
       }
@@ -3971,26 +3971,27 @@ window.FB = window.FB || {};
         const got = !!G.meta.codex.foes[f.id];
         const row=document.createElement('div'); row.className='cxRow'+(got?'':' locked');
         const c=iconCanvas((cx)=>{
-          cx.save(); cx.translate(20,20);
+          const S=48;
+          cx.save(); cx.translate(S/2,S/2);
           const im = f.boss && FB.Render.img && FB.Render.img('boss_'+f.id);
           if (f.boss && im && im.complete && im.naturalWidth){
-            const h=40, w=h*im.naturalWidth/im.naturalHeight;
-            cx.drawImage(im,(40-w)/2,0,w,h);
+            const h=S, w=h*im.naturalWidth/im.naturalHeight;
+            cx.drawImage(im,(S-w)/2,-h/2,w,h);
           } else if (f.boss){
-            const fake={id:f.id,def:f.def,r:11,x:0,y:0,face:Math.PI/2,flash:0,tilt:0,phase:1,hp:1,maxHp:1};
-            cx.translate(0,2); cx.scale(.82,.82); FB.SPR.drawBoss(cx,fake,.92,0);
+            const fake={id:f.id,def:f.def,r:12,x:0,y:0,face:Math.PI/2,flash:0,tilt:0,phase:1,hp:1,maxHp:1};
+            cx.translate(0,2); cx.scale(.95,.95); FB.SPR.drawBoss(cx,fake,1.0,0);
           } else {
             const eim = FB.Render.img && FB.Render.img('e_'+f.id);
             if (eim && eim.complete && eim.naturalWidth){
-              const h=40, w=h*eim.naturalWidth/eim.naturalHeight;
-              cx.drawImage(eim,(40-w)/2,0,w,h);
+              const h=S, w=h*eim.naturalWidth/eim.naturalHeight;
+              cx.drawImage(eim,(S-w)/2,-h/2,w,h);
             } else {
               const fake={type:f.id,def:f.def,r:11,x:0,y:0,face:-Math.PI/2,flash:0,tilt:0,stun:0,seed:0,hp:1,maxHp:1};
-              cx.translate(0,2); cx.scale(.8,.8); FB.SPR.drawEnemy(cx,fake,.9,0);
+              cx.translate(0,2); cx.scale(.9,.9); FB.SPR.drawEnemy(cx,fake,.95,0);
             }
           }
           cx.restore();
-        },40);
+        },48);
         row.appendChild(c);
         const d=document.createElement('div');
         d.innerHTML = '<div class="cxT">'+(got?f.def.name:'???')+(f.boss?' <span class="cxN">보스</span>':'')+'</div>'+
@@ -4004,7 +4005,7 @@ window.FB = window.FB || {};
       for (const u of D.upgrades){
         const got = !!G.meta.codex.ups[u.id];
         const row=document.createElement('div'); row.className='cxRow'+(got?'':' locked');
-        const c=iconCanvas(cx=>{ cx.drawImage(FB.SPR.iconCanvas(u.icon,48),0,0,40,40); },40);
+        const c=iconCanvas(cx=>{ cx.drawImage(FB.SPR.iconCanvas(u.icon,48),0,0,48,48); },48);
         row.appendChild(c);
         const d=document.createElement('div');
         d.innerHTML='<div class="cxT">'+(got?u.name:'???')+' <span class="cxN">'+u.rar+'</span></div>'+
@@ -4021,7 +4022,7 @@ window.FB = window.FB || {};
       for (const a of D.achievements){
         const on=!!G.meta.ach[a.id];
         const row=document.createElement('div'); row.className='cxRow'+(on?'':' locked');
-        const c=iconCanvas(cx=>{ cx.drawImage(FB.SPR.iconCanvas(a.icon,48),0,0,40,40); },40);
+        const c=iconCanvas(cx=>{ cx.drawImage(FB.SPR.iconCanvas(a.icon,48),0,0,48,48); },48);
         row.appendChild(c);
         const d=document.createElement('div');
         d.innerHTML='<div class="cxT">'+(on?a.name:'???')+'</div><div class="cxD">'+a.desc+'</div>';

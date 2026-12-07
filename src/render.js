@@ -220,10 +220,10 @@ window.FB = window.FB || {};
     for (const q of G.pops){
       const u = q.t/q.dur;
       const a = Math.max(0,1-u) * Math.min(1, q.t/0.12);
-      const sz = 20*Math.min(1.25, G.K+0.25);
+      const sz = 32;
       ctx.save();
       ctx.globalAlpha = a;
-      if (FB.SPR.iconCanvas) ctx.drawImage(FB.SPR.iconCanvas(q.id,32), q.x-sz/2, q.y-sz, sz, sz);
+      if (FB.SPR.iconCanvas) ctx.drawImage(FB.SPR.iconCanvas(q.id,32), Math.round(q.x-sz/2), Math.round(q.y-sz), sz, sz);
       ctx.font='700 '+Math.round(9*Math.min(1.35,G.K+0.35))+'px Galmuri11, monospace';
       ctx.textAlign='center';
       ctx.fillStyle='rgba(0,0,0,.7)'; ctx.fillText(q.label, q.x+1, q.y+9);
