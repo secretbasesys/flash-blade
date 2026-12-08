@@ -1,10 +1,11 @@
 # DELIVERY — 일섬 블레이드 v1.2.0
 
 - 날짜: 2026-12-08
-- 저장소: `secretbasesys/flash-blade` (public, main/root) — 커밋 `(아래 갱신)`
-- 라이브: https://secretbasesys.github.io/flash-blade/
+- 저장소: `secretbasesys/flash-blade` (public, main/root) — 커밋 `0bc8a77`
+- 라이브: https://secretbasesys.github.io/flash-blade/ (HTTP 200, 1,418,646 B — 로컬 `index.html`과 바이트 동일, `FB.DATA.version` v1.2.0)
 - 단일 파일: `/workspace/downloads/flash-blade.html` (1,418,646 B · SHA-256 `97879311…4e34b86`)
-- 아케이드 허브: `games.json` flash-blade v1.2.0으로 갱신
+- 아케이드 허브: `games.json` flash-blade v1.2.0·설명·태그·썸네일 갱신 후 푸시(`6f2baae`), 라이브 카드 v1.2.0 확인
+- 라이브 검증(`qa_live.py`): v1.2.0 · 자산 20 · 실제 드래그 3처치 · 콘솔 0 · 요청 실패 0 · 오버플로 0
 
 ## 이번 개편 — 사용자가 짚은 두 가지
 > "어제건 그냥 어디서드래그해도 해당 드래그방향으로되게하는게 편할거같은데 항상 그위치로 손가락움직여야해서 불편 그리고몬스터가적어손맛약함"
