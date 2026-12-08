@@ -2,9 +2,9 @@ window.FB = window.FB || {};
 (function(){
   const D = FB.DATA = {};
 
-  D.version = 'v1.1.0';
+  D.version = 'v1.2.0';
   D.dash = {
-    len: 236, width: 13, dur: 0.105, cd: 0.38, skid: 0.18,
+    len: 236, width: 16, dur: 0.105, cd: 0.38, skid: 0.18,
     aimScale: 0.22, aimScale2: 0.14, buffer: 0.28, comboHold: 1.45
   };
   D.player = { hp: 5, r: 11, moveSpd: 126 };
@@ -470,38 +470,45 @@ window.FB = window.FB || {};
 
   // ---- room plan: 3 zones x 5 rooms ----
   // wave = {at: seconds after room start, foes: [...], reinforce: portal-telegraphed reinforcement}
+  // v1.2.0: 방당 적 수를 v1.1.0의 1.8~2.4배로 올리고, 3마리 이상 웨이브는 군집 진형으로 한 번에 세운다.
   // 구역 후반(3~4방)은 증원 웨이브로 15~25초 호흡을 만든다.
   D.rooms = [
     // zone 1 — 낭인·투척병·방패병
-    [ { waves:[ {at:0.2, foes:['ronin','ronin']}, {at:5.4, foes:['ronin']} ] },
-      { waves:[ {at:0.2, foes:['ronin','thrower']}, {at:4.4, foes:['ronin']},
-                {at:8.6, foes:['thrower'], reinforce:true} ] },
-      { waves:[ {at:0.2, foes:['thrower','thrower']}, {at:4.0, foes:['ronin','ronin']},
-                {at:8.4, foes:['ronin','thrower'], reinforce:true}, {at:11.8, foes:['ronin'], reinforce:true} ] },
-      { elite:true, waves:[ {at:0.2, foes:['shield','ronin']}, {at:4.8, foes:['shield','thrower']},
-                {at:9.4, foes:['ronin'], reinforce:true}, {at:13.4, foes:['ronin']} ] },
+    [ { waves:[ {at:0.2, foes:['ronin','ronin','ronin']}, {at:5.0, foes:['ronin','ronin','thrower']} ] },
+      { waves:[ {at:0.2, foes:['ronin','ronin','ronin']}, {at:4.4, foes:['ronin','thrower','thrower']},
+                {at:8.6, foes:['thrower','thrower'], reinforce:true} ] },
+      { waves:[ {at:0.2, foes:['thrower','thrower','thrower','thrower']},
+                {at:4.0, foes:['ronin','ronin','ronin','ronin']},
+                {at:8.4, foes:['ronin','ronin','thrower','thrower'], reinforce:true} ] },
+      { elite:true, waves:[ {at:0.2, foes:['shield','shield','ronin','ronin','ronin','ronin']},
+                {at:4.8, foes:['shield','shield','thrower','thrower']},
+                {at:9.4, foes:['ronin','ronin'], reinforce:true} ] },
       { boss:'oni', waves:[] }
     ],
     // zone 2 — 드론·자폭·닌자
-    [ { waves:[ {at:0.2, foes:['drone','ninja']}, {at:5.2, foes:['bomber']},
-                {at:9.2, foes:['ninja'], reinforce:true} ] },
-      { waves:[ {at:0.2, foes:['bomber','drone']}, {at:4.4, foes:['bomber']},
-                {at:8.2, foes:['drone']}, {at:11.8, foes:['ninja'], reinforce:true} ] },
-      { waves:[ {at:0.2, foes:['ninja','ninja']}, {at:4.2, foes:['bomber']},
-                {at:7.8, foes:['drone','bomber']}, {at:12.0, foes:['ninja','drone'], reinforce:true} ] },
-      { elite:true, waves:[ {at:0.2, foes:['ninja','drone']}, {at:5.2, foes:['bomber','bomber']},
-                {at:9.8, foes:['ninja','bomber'], reinforce:true}, {at:13.8, foes:['drone']} ] },
+    [ { waves:[ {at:0.2, foes:['drone','drone','ninja','ninja']}, {at:5.2, foes:['bomber','bomber']},
+                {at:9.0, foes:['ninja','ninja'], reinforce:true} ] },
+      { waves:[ {at:0.2, foes:['bomber','bomber','drone','drone']}, {at:4.4, foes:['bomber','bomber']},
+                {at:8.2, foes:['drone','drone']}, {at:11.8, foes:['ninja','ninja'], reinforce:true} ] },
+      { waves:[ {at:0.2, foes:['ninja','ninja','ninja','ninja','ninja','drone','drone']},
+                {at:4.2, foes:['bomber','bomber','bomber','ninja']},
+                {at:9.4, foes:['ninja','ninja'], reinforce:true} ] },
+      { elite:true, waves:[ {at:0.2, foes:['ninja','ninja','ninja','ninja','drone','drone','drone']},
+                {at:5.0, foes:['bomber','bomber','bomber','ninja','ninja']},
+                {at:9.8, foes:['bomber'], reinforce:true} ] },
       { boss:'spider', waves:[] }
     ],
-    // zone 3 — 기사·포탑·암살자
-    [ { waves:[ {at:0.2, foes:['turret','knight']}, {at:5.4, foes:['assassin']},
-                {at:9.6, foes:['assassin'], reinforce:true} ] },
-      { waves:[ {at:0.2, foes:['knight','assassin']}, {at:5.6, foes:['turret']},
-                {at:9.8, foes:['assassin','turret'], reinforce:true} ] },
-      { waves:[ {at:0.2, foes:['turret','turret']}, {at:4.6, foes:['assassin','assassin']},
-                {at:9.0, foes:['knight'], reinforce:true}, {at:13.2, foes:['assassin']} ] },
-      { elite:true, waves:[ {at:0.2, foes:['knight','turret']}, {at:6.0, foes:['knight','assassin']},
-                {at:10.4, foes:['turret','assassin'], reinforce:true}, {at:14.2, foes:['knight']} ] },
+    // zone 3 — 기사·포탑·암살자 (후반·무한은 10~16마리가 화면에 동시에)
+    [ { waves:[ {at:0.2, foes:['turret','turret','knight']}, {at:5.4, foes:['assassin','assassin']},
+                {at:9.6, foes:['assassin','assassin','turret'], reinforce:true} ] },
+      { waves:[ {at:0.2, foes:['knight','knight','assassin','assassin']}, {at:5.6, foes:['turret','turret']},
+                {at:9.8, foes:['assassin','assassin'], reinforce:true} ] },
+      { waves:[ {at:0.2, foes:['knight','knight','assassin','assassin','assassin','assassin','assassin','turret','turret','turret']},
+                {at:2.6, foes:['assassin','assassin','assassin']},
+                {at:9.6, foes:['knight','assassin'], reinforce:true} ] },
+      { elite:true, waves:[ {at:0.2, foes:['knight','knight','assassin','assassin','assassin','assassin','assassin','assassin','assassin','turret','turret','turret']},
+                {at:2.8, foes:['assassin','assassin','assassin']},
+                {at:10.0, foes:['turret','assassin'], reinforce:true} ] },
       { boss:'saint', waves:[] }
     ]
   ];

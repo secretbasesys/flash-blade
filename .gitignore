@@ -4,3 +4,4 @@ shots/
 __pycache__/
 *.png
 tools/
+qa_out/

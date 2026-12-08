@@ -204,6 +204,8 @@ window.FB = window.FB || {};
 
     // aim preview
     if (G.aiming && p) drawAim(p);
+    // floating joystick (누른 자리 링 + 노브 + 방향 화살)
+    drawJoystick();
 
     // texts
     for (const t of G.texts){
@@ -599,6 +601,55 @@ window.FB = window.FB || {};
         ctx.beginPath(); ctx.arc(b.x,b.y,b.r+9,0,7); ctx.fill(); ctx.globalAlpha=1;
       }
     }
+  }
+
+  // ---------- floating joystick ----------
+  function drawJoystick(){
+    const j=G.joy; if (!j) return;
+    const vis = j.active? Math.min(1, j.t/0.08) : (j.fade>0? j.fade/0.22 : 0);
+    if (vis<=0.02) return;
+    const p=G.player;
+    const ready = !p || p.cd<=0;
+    const R=36, MAX=30, KR=12, DEAD=G.AIM_DEAD||10;
+    const d=Math.max(0, j.dist||0);
+    const ux = d>0.001? j.dx/d : Math.cos(j.ang), uy = d>0.001? j.dy/d : Math.sin(j.ang);
+    const len = Math.min(d, MAX);
+    const kx = j.ax + ux*len, ky = j.ay + uy*len;
+    const ring = ready? 'rgba(159,232,255,.62)' : 'rgba(150,172,192,.5)';
+    ctx.save();
+    ctx.globalAlpha = vis;
+    // 어두운 바탕 — 밝은 배경·플래시 위에서도 읽히게
+    ctx.strokeStyle='rgba(3,7,14,.5)'; ctx.lineWidth=5;
+    ctx.beginPath(); ctx.arc(j.ax,j.ay,R,0,7); ctx.stroke();
+    ctx.strokeStyle=ring; ctx.lineWidth=1.8;
+    ctx.beginPath(); ctx.arc(j.ax,j.ay,R,0,7); ctx.stroke();
+    // 데드존
+    ctx.strokeStyle='rgba(200,230,255,.22)'; ctx.lineWidth=1; ctx.setLineDash([3,4]);
+    ctx.beginPath(); ctx.arc(j.ax,j.ay,DEAD,0,7); ctx.stroke(); ctx.setLineDash([]);
+    // 방향 화살 — 앵커에서 드래그 방향으로
+    if (d > DEAD*0.55){
+      const L = R + 24, hx = j.ax+ux*L, hy = j.ay+uy*L;
+      ctx.lineCap='round';
+      ctx.strokeStyle='rgba(3,7,14,.42)'; ctx.lineWidth=6;
+      ctx.beginPath(); ctx.moveTo(j.ax,j.ay); ctx.lineTo(hx,hy); ctx.stroke();
+      ctx.strokeStyle= ready? 'rgba(159,232,255,.72)':'rgba(160,178,196,.5)'; ctx.lineWidth=2.2;
+      ctx.beginPath(); ctx.moveTo(j.ax,j.ay); ctx.lineTo(hx,hy); ctx.stroke();
+      ctx.save(); ctx.translate(hx,hy); ctx.rotate(Math.atan2(uy,ux));
+      ctx.fillStyle='rgba(3,7,14,.45)';
+      ctx.beginPath(); ctx.moveTo(9,0); ctx.lineTo(-5,7); ctx.lineTo(-5,-7); ctx.closePath(); ctx.fill();
+      ctx.fillStyle= ready? 'rgba(214,248,255,.92)':'rgba(200,214,228,.7)';
+      ctx.beginPath(); ctx.moveTo(7,0); ctx.lineTo(-4,5.4); ctx.lineTo(-4,-5.4); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    // 노브
+    ctx.strokeStyle='rgba(3,7,14,.55)'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.arc(kx,ky,KR,0,7); ctx.stroke();
+    ctx.fillStyle='rgba(236,252,255,.9)';
+    ctx.beginPath(); ctx.arc(kx,ky,KR-1.2,0,7); ctx.fill();
+    ctx.fillStyle= ready? 'rgba(95,232,255,.6)':'rgba(150,172,192,.5)';
+    ctx.beginPath(); ctx.arc(kx,ky,KR-4.6,0,7); ctx.fill();
+    ctx.restore();
+    ctx.globalAlpha=1;
   }
 
   // ---------- HUD ----------

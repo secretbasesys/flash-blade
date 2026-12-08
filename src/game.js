@@ -246,16 +246,17 @@ window.FB = window.FB || {};
       G.spawnBoss(z.boss);
       if (FB.Audio) FB.Audio.mood(z.mood, true);
     } else {
-      const count = Math.min(14, 2+Math.floor(n*0.85));
+      const count = Math.min(18, 3+Math.floor(n*0.95));
       const elite = n%5===0;
       const foes=[];
       for (let i=0;i<count;i++) foes.push(z.foes[Math.floor(Math.random()*z.foes.length)]);
-      G.spawnQueue.push({at:0.15, foes:foes.slice(0,Math.ceil(count/2)), elite});
-      if (count>2) G.spawnQueue.push({at:4.0, foes:foes.slice(Math.ceil(count/2)), elite});
+      const cut = count<=4? count : Math.ceil(count*0.58);
+      G.spawnQueue.push({at:0.15, foes:foes.slice(0,cut), elite});
+      if (count>4) G.spawnQueue.push({at:4.0, foes:foes.slice(cut), elite});
       // 후반 웨이브는 포탈 증원으로 호흡을 늘린다(초반 2웨이브는 짧게 유지)
-      if (n>=3 && count>5){
+      if (n>=3 && count>6){
         const extra=[];
-        for (let i=0;i<Math.min(3,1+Math.floor(n/6));i++) extra.push(z.foes[Math.floor(Math.random()*z.foes.length)]);
+        for (let i=0;i<Math.min(4,1+Math.floor(n/5));i++) extra.push(z.foes[Math.floor(Math.random()*z.foes.length)]);
         G.spawnQueue.push({at:9.0, foes:extra, elite, reinforce:true, warned:false, pos:null});
         G.roomTotal += extra.length;
       }
@@ -286,6 +287,36 @@ window.FB = window.FB || {};
     if (FB.Audio) FB.Audio.sfx('portal');
   };
 
+  // 군집 좌표: 진형의 긴 축을 플레이어 쪽 시선과 나란히 두고(±20°), 4×2로 빽빽하게 세운다.
+  // — 한 번의 드래그로 4~8을 꿰뚫는 장면이 여기서 나온다.
+  G.clusterSpots = function(n){
+    const a=G.arena, p=G.player;
+    const base = rand(0,TAU), dist = rand(168,208)*G.K;
+    const mx = 52*G.K;
+    let cx = clamp(p.x+Math.cos(base)*dist, a.x+mx, a.x+a.w-mx);
+    let cy = clamp(p.y+Math.sin(base)*dist, a.y+mx, a.y+a.h-mx);
+    let pd = Math.hypot(cx-p.x, cy-p.y);
+    if (pd < 118*G.K){
+      const ang = (pd>0.01)? Math.atan2(cy-p.y, cx-p.x) : base;
+      cx = clamp(p.x+Math.cos(ang)*172*G.K, a.x+mx, a.x+a.w-mx);
+      cy = clamp(p.y+Math.sin(ang)*172*G.K, a.y+mx, a.y+a.h-mx);
+    }
+    const sight = Math.atan2(cy-p.y, cx-p.x);
+    const axis = sight + rand(-0.36,0.36);        // 긴 축 = 시선 방향
+    const cols = Math.min(4, Math.max(2, n)), rows = Math.ceil(n/cols);
+    const gap = 50*G.K, gap2 = 40*G.K;
+    const m = 24*G.K, out=[];
+    for (let i=0;i<n;i++){
+      const r = Math.floor(i/cols), c = i%cols;
+      const o1 = (c-(cols-1)/2)*gap, o2 = (r-(rows-1)/2)*gap2;
+      out.push({
+        x: clamp(cx + Math.cos(axis)*o1 + Math.cos(axis+Math.PI/2)*o2, a.x+m, a.x+a.w-m),
+        y: clamp(cy + Math.sin(axis)*o1 + Math.sin(axis+Math.PI/2)*o2, a.y+m, a.y+a.h-m)
+      });
+    }
+    return out;
+  };
+
   G.spawnPos = function(minDist){
     const a=G.arena, p=G.player;
     for (let i=0;i<24;i++){
@@ -301,7 +332,7 @@ window.FB = window.FB || {};
     opts=opts||{};
     const elite = !!opts.elite;
     const e = {
-      type, def, x, y, r:def.r*G.K*(elite?1.12:1), hp:def.hp+(elite?1:0), maxHp:def.hp+(elite?1:0),
+      type, def, x, y, r:def.r*G.K*(elite?1.12:1), hp:def.hp+(elite&&def.hp<=1?1:0), maxHp:def.hp+(elite&&def.hp<=1?1:0),
       spd:def.spd*G.K*(elite?1.06:1), face:0, state:'idle', st:0, stT:rand(0,0.6),
       flash:0, tilt:0, stun:0, kb:{x:0,y:0}, spawnT:0.55, seed:rand(0,10), elite,
       dead:false, atk:rand(0.8,2.0), charge:0, phase:0, blockAng:0
@@ -420,7 +451,9 @@ window.FB = window.FB || {};
     G.run.kills++; G.killedThisRoom++;
     G.refundDash(); // chain: cooldown resets
     const mult = G.comboMult();
-    G.run.score += Math.round(e.def.score*mult);
+    G.run.score += Math.round(e.def.score*mult*(e.elite?1.4:1));
+    // 무리 속에서 오래 버틸 수 있게 — 30명마다 체력 1 (최대치 아래일 때만)
+    if (G.run.kills%30===0 && p.hp<p.maxHp && p.hp>0) G.healPlayer(1);
     G.traumaAdd(p.combo>=3?D.feel.traumaChain:D.feel.traumaSlash);
     G.hitstopAdd(D.feel.hitstopKill);
     G.slowT = Math.max(G.slowT, 0.10);
@@ -507,6 +540,8 @@ window.FB = window.FB || {};
   G.hurtPlayer = function(dmg){
     const p=G.player;
     if (!p || p.iframe>0 || p.state==='dash' || G.state!=='playing') return;
+    if (G._hurtFrame===G.t) return;            // 여러 적이 같은 순간에 닿아도 한 번만
+    G._hurtFrame=G.t;
     if (p.shield>0){
       p.shield=0;
       p.iframe=0.7;
@@ -516,8 +551,19 @@ window.FB = window.FB || {};
       return;
     }
     p.hp -= dmg;
-    p.iframe = 1.15;
+    p.iframe = 1.25;
     p.combo = 0;
+    // 맞은 직후 여럿에게 둘러싸여 연속 피해를 받지 않게 주변 적을 밀어낸다
+    for (const e of G.enemies){
+      if (e.dead || e.boss || e.spawnT>0) continue;
+      const d = Math.hypot(e.x-p.x, e.y-p.y);
+      if (d < 98*G.K){
+        const a = Math.atan2(e.y-p.y, e.x-p.x) || rand(0,TAU);
+        const f = (1 - d/(98*G.K)) * 300*G.K;
+        e.kb.x += Math.cos(a)*f; e.kb.y += Math.sin(a)*f;
+        if (e.type!=='turret') e.stun = Math.max(e.stun, 0.16);
+      }
+    }
     G.traumaAdd(D.feel.traumaHurt);
     G.hitstopAdd(D.feel.hitstopKill);
     G.flashR=0.45;
@@ -673,6 +719,12 @@ window.FB = window.FB || {};
   G.segDist=segDist;
 
   // ---------- input ----------
+  // 플로팅 조이스틱: 손가락을 누른 자리가 기준점(앵커)이 되고, 앵커→손가락 방향이 일섬 방향이다.
+  // 예전에는 '플레이어→손가락'이라 목표 방향만큼 손가락을 그 지점까지 옮겨야 했다.
+  const AIM_DEAD = 10;                    // CSS px — 이보다 짧은 드래그는 방향을 확정하지 않는다
+  G.AIM_DEAD = AIM_DEAD;
+  G.joy = {active:false, ax:0, ay:0, x:0, y:0, dx:0, dy:0, dist:0, ang:-Math.PI/2, t:0, fade:0, tap:false};
+
   G.aimDown = function(x,y){
     if (G.state!=='playing'||!G.player) return;
     const p=G.player;
@@ -681,7 +733,10 @@ window.FB = window.FB || {};
     if (x > G.W-56 && y < G.safeTop-6){ if (FB.UI) FB.UI.pause(); return; }
     if (p.state==='dash') return;
     p.aiming=true; G.aiming=true;
-    G.updateAim(x,y);
+    const j=G.joy;
+    j.active=true; j.ax=x; j.ay=y; j.x=x; j.y=y; j.dx=0; j.dy=0; j.dist=0;
+    j.ang = p.aimAng!=null?p.aimAng:p.face;
+    j.t=0; j.fade=0; j.tap=false;
     p.sqx=1.2; p.sqy=0.8;
   };
   G.aimMove = function(x,y){
@@ -689,22 +744,36 @@ window.FB = window.FB || {};
     if (G.aiming) G.updateAim(x,y);
   };
   G.updateAim = function(x,y){
-    const p=G.player;
-    const dx=x-p.x, dy=y-p.y;
-    if (Math.hypot(dx,dy)>8) p.aimAng = Math.atan2(dy,dx);
+    const p=G.player, j=G.joy;
+    const ax = j.active? j.ax : p.x, ay = j.active? j.ay : p.y;
+    const dx=x-ax, dy=y-ay, d=Math.hypot(dx,dy);
+    if (j.active){ j.x=x; j.y=y; j.dx=dx; j.dy=dy; j.dist=d; }
+    if (d > AIM_DEAD){ p.aimAng = Math.atan2(dy,dx); if (j.active) j.ang = p.aimAng; }
     p.face = p.aimAng;
   };
   G.aimUp = function(x,y){
+    const j=G.joy;
     if (!G.pointer.down) return;
     G.pointer.down=false; G.pointer.x=x; G.pointer.y=y;
-    if (G.state!=='playing'){ G.aiming=false; return; }
+    if (G.state!=='playing'){ G.aiming=false; j.active=false; j.fade=0.18; return; }
     const p=G.player;
-    if (!G.aiming) return;
-    if (Math.hypot(x-p.x,y-p.y)>6) p.aimAng=Math.atan2(y-p.y,x-p.x);
+    if (!G.aiming){ j.active=false; j.fade=0.18; return; }
+    const dx= x-j.ax, dy= y-j.ay, d=Math.hypot(dx,dy);
+    if (j.active && d > AIM_DEAD){
+      // 드래그한 방향 그대로 — 누른 자리에서 어느 쪽으로 밀었는지만 본다
+      p.aimAng = Math.atan2(dy,dx);
+      j.x=x; j.y=y; j.dx=dx; j.dy=dy; j.dist=d; j.ang=p.aimAng;
+    } else if (Math.hypot(x-p.x, y-p.y) > 6){
+      // 짧게 톡 누른 경우 — 누른 쪽(플레이어→손가락)으로
+      p.aimAng = Math.atan2(y-p.y, x-p.x);
+      j.ang=p.aimAng; j.tap=true;
+    } else { j.tap=true; }
+    j.active=false; j.fade=0.22;
     G.aiming=false; p.aiming=false;
     G.tryDash();
   };
-  G.cancelAim = function(){ G.pointer.down=false; G.aiming=false; if(G.player) G.player.aiming=false; };
+  G.cancelAim = function(){ G.pointer.down=false; G.aiming=false; if(G.player) G.player.aiming=false;
+    if (G.joy && G.joy.active){ G.joy.active=false; G.joy.fade=0.18; } };
 
   // keyboard micro movement
   G.keys = {};
@@ -832,22 +901,25 @@ window.FB = window.FB || {};
       const q=G.spawnQueue[i];
       if (q.reinforce && !q.warned && G.roomTime >= q.at - D.reinforce.warn) G.openPortals(q);
       if (G.roomTime>=q.at){
-        let fi = 0;
-        for (const f of q.foes){
+        const n=q.foes.length;
+        const intro = (G.mode==='campaign' && G.run.zone===0 && G.run.room===0 && !q.reinforce && G.roomTime<1.5);
+        // 군집 스폰 — 무리로 나타나 한 번의 드래그로 4~8을 베게 한다 (증원은 포탈 자리 그대로)
+        if (!q.pos && !intro && n>=3) q.pos = G.clusterSpots(n);
+        for (let fi=0; fi<n; fi++){
+          const f=q.foes[fi];
           let x,y;
-          if (q.pos && q.pos[fi]){ x=q.pos[fi].x; y=q.pos[fi].y; }
-          else {
-            const pos=G.spawnPos(140*G.K);
-            x=pos.x; y=pos.y;
-            // intro room: first wave straight ahead
-            if (G.run.zone===0&&G.run.room===0&&G.roomTime<1&&q.foes.length===2){
-              x=G.player.x + (fi===0? -56: 60)*G.K;
-              y=G.player.y - (fi===0? 150: 178)*G.K;
-            }
-          }
+          if (intro){
+            // 첫 방 첫 웨이브: 플레이어 정면에 부채꼴로 — 첫 일섬이 여러 명을 꿰뚫는다
+            const p=G.player;
+            x = p.x + (fi-(n-1)/2)*56*G.K;
+            y = p.y - (158+(fi%2)*20)*G.K;
+            x = clamp(x, G.arena.x+30*G.K, G.arena.x+G.arena.w-30*G.K);
+            y = clamp(y, G.arena.y+34*G.K, G.arena.y+G.arena.h-34*G.K);
+          } else if (q.pos && q.pos[fi]){ x=q.pos[fi].x; y=q.pos[fi].y; }
+          else { const pos=G.spawnPos(140*G.K); x=pos.x; y=pos.y; }
           const e=G.spawnEnemy(f,x,y,{elite:q.elite});
           if (e && q.reinforce) e.spawnT=0.16;
-          fi++;
+          else if (e && n>=3) e.spawnT=0.6;
         }
         if (q.reinforce){
           for (const pos of (q.pos||[])){
@@ -881,6 +953,7 @@ window.FB = window.FB || {};
     for (let i=G.portals.length-1;i>=0;i--){ const q=G.portals[i]; q.t+=dt; if(q.t>=q.dur+0.15) G.portals.splice(i,1); }
     for (let i=G.pops.length-1;i>=0;i--){ const q=G.pops[i]; q.t+=dt; q.y-=20*dt; if(q.t>=q.dur) G.pops.splice(i,1); }
     for (let i=G.arcs.length-1;i>=0;i--){ const q=G.arcs[i]; q.t+=dt; if(q.t>=q.dur) G.arcs.splice(i,1); }
+    if (G.joy){ if (G.joy.active) G.joy.t+=dt; if (G.joy.fade>0) G.joy.fade=Math.max(0,G.joy.fade-dt); }
     if (G.rageBanner){ G.rageBanner.t+=dt; if (G.rageBanner.t>=G.rageBanner.dur) G.rageBanner=null; }
   };
 
@@ -1189,14 +1262,14 @@ window.FB = window.FB || {};
     if (b.atk<=0){
       if (b.id==='oni'){
         if (!b.sum && b.hp<b.maxHp*0.55){ b.sum=true; b.state='summon'; b.st=0.7;
-          for (let i=0;i<2;i++){ const pos=G.spawnPos(100*G.K); G.spawnEnemy('ronin',pos.x,pos.y,{}); }
+          for (let i=0;i<4;i++){ const pos=G.spawnPos(100*G.K); G.spawnEnemy('ronin',pos.x,pos.y,{}); }
           G.addText(b.x,b.y-b.r-14,'소환','#ff6b7a',14);
           return;
         }
         if (Math.random()<(enraged?0.6:0.55)){ b.state='charge'; b.st=(enraged?0.58:0.78); b.charging=false; b.tele=Math.atan2(p.y-b.y,p.x-b.x); }
         else { b.state='teleslash'; b.st=(enraged?0.36:0.45); b.slashN=enraged?4:3; }
       } else if (b.id==='spider'){
-        if (!b.sum && b.hp<b.maxHp*0.5){ b.sum=true; const pos=G.spawnPos(120*G.K); G.spawnEnemy('drone',pos.x,pos.y,{}); }
+        if (!b.sum && b.hp<b.maxHp*0.5){ b.sum=true; for (let i=0;i<3;i++){ const pos=G.spawnPos(120*G.K); G.spawnEnemy('drone',pos.x,pos.y,{}); } }
         const r=Math.random();
         if (enraged && r<0.3){ b.state='spiral'; b.st=0.28; b.spiralN=4; b.angle=rand(0,TAU); }
         else if (r<0.42){ b.state='fan'; b.st=(enraged?0.4:0.55); b.fanN=enraged?4:3; }
